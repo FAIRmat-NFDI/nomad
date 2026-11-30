@@ -18,6 +18,7 @@
 
 import click
 
+from ._table import format_table
 from .admin import admin
 
 
@@ -40,7 +41,6 @@ def clean(dry, skip_entries, skip_fs, skip_es, staging_too, force):
     import os
     import shutil
 
-    import tabulate
     from elasticsearch.dsl import Search
 
     from nomad import infrastructure, processing
@@ -169,4 +169,4 @@ def clean(dry, skip_entries, skip_fs, skip_es, staging_too, force):
                 f'Found {entries} entries in {len(to_delete)} uploads from ES with no upload in mongo.'
             )
             print('List first 10:')
-            tabulate.tabulate(to_delete, headers=['id', '#entries'])
+            print(format_table(['id', '#entries'], to_delete[:10]))

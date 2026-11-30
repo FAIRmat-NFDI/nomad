@@ -39,7 +39,6 @@ dependencies = [
   "pathvalidate",
   "pint>=0.23",
   "plotly<6", # version 6.0.0 not fully compatible with our GUI
-  "py-spy", # for on-server profiling
   "pydantic>=2",
   "pyinstrument", # for endpoint profiling
   "pymatgen>=2025.10.7",
@@ -82,7 +81,6 @@ infrastructure = [
   "python-multipart>=0.0.27",
   "rdflib==5", # breaking changes in DCT.dataset in later versions
   "structlog",
-  "tabulate",
   "temporalio>=1.27.2",
   "cryptography",
   "opentelemetry-api",
@@ -96,12 +94,12 @@ infrastructure = [
   "prometheus-client",
   "pymongo>=4.18.2",
   "uvicorn[standard]",
+  # TODO: Define and test the metadata reference URL policy before replacing validators.
   "validators",
   "zipstream-ng",
 ]
 dev = [
   "aiosmtpd>=1",
-  "essential_generators",
   "mypy>=1.15",
   "pip-audit",
   "pip>=26.1.2", # (required by pip-audit) CVE in lower version
@@ -109,9 +107,9 @@ dev = [
   "pytest-cov",
   "pytest-socket",
   "pytest-split",
-  "pytest-timeout",
   "pytest-xdist",
   "pytest",
+  # TODO: Move to an ops-only install; only the container registry cleanup script uses it.
   "python-gitlab",
   "ruff>=0.16.0",
 ]

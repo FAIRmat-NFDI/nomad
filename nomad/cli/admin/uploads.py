@@ -25,6 +25,7 @@ from orjson import dumps
 
 from nomad.config import config
 
+from ._table import format_table
 from .admin import admin
 
 
@@ -498,8 +499,6 @@ def export(ctx, uploads, required, output: str):
 )
 @click.pass_context
 def ls(ctx, uploads, entries, ids, json, size):
-    import tabulate
-
     _, uploads = _query_uploads(uploads, **ctx.obj.uploads_kwargs)
 
     def row(upload):
@@ -548,7 +547,7 @@ def ls(ctx, uploads, entries, ids, json, size):
             )
         else:
             print(f'Showing all {uploads.count()} uploads selected...')
-        print(tabulate.tabulate([row(upload) for upload in uploads], headers=headers))
+        print(format_table(headers, (row(upload) for upload in uploads)))
 
 
 @uploads.command(help='Change the owner of the upload and all its entries.')
