@@ -1252,6 +1252,13 @@ class SectionWithSelfReference(MSection):
     )
 
 
+class SectionWithReferenceQuantity(MSection):
+    m_def = Section(description='Test MSection with reference quantity.')
+    quantity = Quantity(
+        type=SectionWithBoth, description='Reference Quantity for test.'
+    )
+
+
 class TestToJsonSchema:
     """Test `m_to_json_schema` methods for Quantity and Definition."""
 
@@ -1501,7 +1508,7 @@ class TestToJsonSchema:
                 assert schema['type'] == 'string'
                 assert (
                     schema['reference_section_def']
-                    == f'{unit_quantity.qualified_name()}@{unit_quantity.definition_id}'
+                    == f'{SCHEMA_ENDPOINT}/nomad.metainfo.metainfo.Quantity@{unit_quantity.definition_id}'
                 )
             elif type_ in MTypes.complex:
                 assert schema['type'] == 'object'
@@ -1552,6 +1559,62 @@ class TestToJsonSchema:
 
             json.dumps(schema)
             assert schema['default'] == expected_default
+
+    @pytest.mark.parametrize(
+        'add_property_subtypes, add_section_subtypes, expected_defs',
+        [
+            pytest.param(
+                False,
+                False,
+                {
+                    'tests.metainfo.test_metainfo.Simulation',
+                    'tests.metainfo.test_metainfo.SectionWithBoth',
+                },
+                id='no_subtypes',
+            ),
+            pytest.param(
+                True,
+                False,
+                {
+                    'tests.metainfo.test_metainfo.SpecialSimulation',
+                    'tests.metainfo.test_metainfo.Simulation',
+                    'tests.metainfo.test_metainfo.SectionWithBoth',
+                },
+                id='property_subtypes',
+            ),
+            pytest.param(
+                False,
+                True,
+                {
+                    'tests.metainfo.test_metainfo.Simulation',
+                    'tests.metainfo.test_metainfo.SectionWithBoth',
+                },
+                id='section_subtypes',
+            ),
+            pytest.param(
+                True,
+                True,
+                {
+                    'tests.metainfo.test_metainfo.SpecialSimulation',
+                    'tests.metainfo.test_metainfo.Simulation',
+                    'tests.metainfo.test_metainfo.SectionWithBoth',
+                },
+                id='both_subtypes',
+            ),
+        ],
+    )
+    def test_reference_section(
+        self, add_property_subtypes, add_section_subtypes, expected_defs
+    ):
+        schema = SectionWithReferenceQuantity.m_def.m_to_json_schema(
+            add_referenced_sections=True,
+            add_property_subtypes=add_property_subtypes,
+            add_section_subtypes=add_section_subtypes,
+        )
+        jsonschema.Draft202012Validator.check_schema(schema)
+        json.dumps(schema)
+
+        assert set(schema['$defs'].keys()) == expected_defs
 
     @pytest.mark.parametrize(
         'quantity, expected',

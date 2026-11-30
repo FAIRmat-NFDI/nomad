@@ -508,15 +508,36 @@ def camel_case_to_snake_case(obj: dict):
 
 
 def get_id_name(qualified_name: str) -> str:
+    """
+    Get the name part of a qualified name, excluding any id.
+        get_id_name("nomad.datamodel.Sample")
+        # "nomad.datamodel.Sample"
+
+        get_id_name("nomad.datamodel.Sample:some_fragment")
+        # "nomad.datamodel.Sample"
+
+        get_id_name("*:some_fragment")
+        # "*"
+    """
     return str(qualified_name).split(':', maxsplit=1)[0]
 
 
 def get_id(
     m_def,
     add_unit_value: bool = False,
+    add_referenced_sections: bool = False,
     add_section_subtypes: bool = False,
     add_property_subtypes: bool = False,
 ) -> str:
+    """
+    Get the schema ID for a metainfo Section definition.
+    format: {SCHEMA_ENDPOINT}/{name}@{definition_id}
+    url parameters:
+        unit_value: if true, include UnitValue definition in the schema for quantities with units
+        referenced_sections: if true, include referenced sections in the output
+        section_subtypes: if true, include subtypes of the specified schema in the output
+        property_subtypes: if true, include subtypes of the properties of the specified schema in the output
+    """
     name = get_id_name(m_def.qualified_name())
     definition_id = m_def.definition_id
     if name == '*':
@@ -525,6 +546,8 @@ def get_id(
     options = []
     if add_unit_value:
         options.append('unit_value=true')
+    if add_referenced_sections:
+        options.append('referenced_sections=true')
     if add_section_subtypes:
         options.append('section_subtypes=true')
     if add_property_subtypes:
@@ -541,8 +564,10 @@ def add_property_subtypes_check(schema) -> bool:
 
 
 def metainfo_to_json_schema(
+    *,
     m_def,
     add_unit_value: bool = False,
+    add_referenced_sections: bool = False,
     add_section_subtypes: bool = False,
     add_property_subtypes: bool = False,
     exclude=None,
@@ -555,9 +580,10 @@ def metainfo_to_json_schema(
 
     Args:
         m_def (Section): The metainfo Section definition to convert to JSON Schema.
-        add_section_subtypes (bool, optional): If True, include subtypes of the specified schema in the output. Default is False.
-        add_property_subtypes (bool, optional): If True, include subtypes of the properties of the specified schema in the output. Default is False.
-        add_unit_value (bool, optional): If True, include UnitValue definition in the schema for quantities with units. Default is False.
+        add_unit_value (bool, optional): If True, splits quantities with units into a `value`/`unit` object schema. Default is False.
+        add_referenced_sections (bool, optional): If True, include schemas of referenced sections in the output in $defs. Default is False.
+        add_section_subtypes (bool, optional): If True, include schemas of subtypes of the specified section in the output. This is restricted to the topmost level m_def. Default is False.
+        add_property_subtypes (bool, optional): If True, include schemas of subtypes of the properties of the specified section in the output. Default is False.
         exclude (list, optional): A list of qualified names to exclude from the schema. Default is None.
     Returns:
         dict: A JSON Schema representation of the metainfo Section definition.
@@ -566,8 +592,11 @@ def metainfo_to_json_schema(
         - Quantities are added inline to the schema properties. See `quantity_to_json_schema` for details.
         - SubSections and BaseSections are referenced via `$ref` using their schema ID.
         - BaseSections are handled via `allOf` to support inheritance.
+        - Subtypes are handled through 'anyOf' constructs, allowing for polymorphic behavior in the schema.
+        - The behavior of jsonschema 'allOf' and 'anyOf' is not a one to one coresspondence to python inheritance. See https://json-schema.org/understanding-json-schema/reference/combining.html#allof for details.
         - The function excludes items whose qualified names match entries in the `exclude` list.
     """
+    from nomad.metainfo.metainfo import Reference
 
     _defs: dict[str, Any] = {}
     _top_level: bool = True
@@ -575,6 +604,7 @@ def metainfo_to_json_schema(
     def _section_to_json_schema(
         section,
         add_unit_value=False,
+        add_referenced_sections=False,
         add_section_subtypes=False,
         add_property_subtypes=False,
         exclude=None,
@@ -588,8 +618,9 @@ def metainfo_to_json_schema(
             section_schema = _defs[section_id_name]
         else:
             section_schema = _metainfo_to_json_schema(
-                section,
-                add_unit_value,
+                m_def=section,
+                add_unit_value=add_unit_value,
+                add_referenced_sections=add_referenced_sections,
                 add_section_subtypes=add_section_subtypes,
                 add_property_subtypes=add_property_subtypes,
                 exclude=exclude,
@@ -604,6 +635,7 @@ def metainfo_to_json_schema(
     def _child_section_to_json_schema(
         child_section,
         add_unit_value=False,
+        add_referenced_sections=False,
         add_section_subtypes=False,
         add_property_subtypes=False,
         exclude=None,
@@ -614,11 +646,12 @@ def metainfo_to_json_schema(
         any_of = []
         child_id_name = get_id_name(child_section.qualified_name())
         child_id, child_schema = _section_to_json_schema(
-            child_section,
-            add_unit_value,
-            add_section_subtypes,
-            add_property_subtypes,
-            exclude,
+            section=child_section,
+            add_unit_value=add_unit_value,
+            add_referenced_sections=add_referenced_sections,
+            add_section_subtypes=add_section_subtypes,
+            add_property_subtypes=add_property_subtypes,
+            exclude=exclude,
         )
         if child_schema is None:
             return {}
@@ -628,11 +661,12 @@ def metainfo_to_json_schema(
                 child_section, 'all_inheriting_sections', []
             ):
                 inheriting_id, inheriting_schema = _section_to_json_schema(
-                    inheriting_section,
-                    add_unit_value,
-                    add_section_subtypes,
-                    add_property_subtypes,
-                    exclude,
+                    section=inheriting_section,
+                    add_unit_value=add_unit_value,
+                    add_referenced_sections=add_referenced_sections,
+                    add_section_subtypes=add_section_subtypes,
+                    add_property_subtypes=add_property_subtypes,
+                    exclude=exclude,
                 )
                 if inheriting_schema is not None:
                     any_of.append(inheriting_schema)
@@ -655,9 +689,64 @@ def metainfo_to_json_schema(
 
         return schema
 
+    def _quantity_to_json_schema(
+        quantity,
+        add_unit_value=False,
+        add_referenced_sections=False,
+        add_property_subtypes=False,
+        add_section_subtypes=False,
+        exclude=None,
+    ) -> dict[str, Any]:
+        """
+        Function to handle quantities inside sections.
+        Prevents unlimited recursion due to circular references in referenced sections
+        """
+        quantity_schema = quantity_to_json_schema(
+            quantity=quantity,
+            add_unit_value=add_unit_value,
+            add_referenced_sections=False,
+            add_property_subtypes=add_property_subtypes,
+            add_section_subtypes=add_section_subtypes,
+            exclude=exclude,
+        )
+        if add_referenced_sections:
+            quantity_schema['$id'] = get_id(
+                quantity,
+                add_unit_value=add_unit_value,
+                add_referenced_sections=add_referenced_sections,
+                add_property_subtypes=add_property_subtypes,
+            )
+            if (
+                isinstance(quantity.type, Reference)
+                and quantity.type.target_section_def is not None
+            ):
+                target_section_def = quantity.type.target_section_def
+                quantity_schema['reference_section_def'] = get_id(
+                    target_section_def,
+                    add_unit_value=add_unit_value,
+                    add_referenced_sections=add_referenced_sections,
+                    add_property_subtypes=add_property_subtypes,
+                )
+                if get_id_name(target_section_def.qualified_name()) not in exclude:
+                    _section_to_json_schema(
+                        section=target_section_def,
+                        add_unit_value=add_unit_value,
+                        add_referenced_sections=add_referenced_sections,
+                        add_section_subtypes=add_section_subtypes,
+                        add_property_subtypes=add_property_subtypes,
+                        exclude=exclude,
+                    )
+
+        quantity_schema.pop('$schema', None)
+        quantity_defs = quantity_schema.pop('$defs', None)
+        if quantity_defs:
+            _defs.update(quantity_defs)
+        return quantity_schema
+
     def _metainfo_to_json_schema(
         m_def,
         add_unit_value=False,
+        add_referenced_sections=False,
         add_section_subtypes=False,
         add_property_subtypes=False,
         exclude=None,
@@ -690,6 +779,7 @@ def metainfo_to_json_schema(
             m_def,
             add_unit_value=add_unit_value,
             add_property_subtypes=add_property_subtypes,
+            add_referenced_sections=add_referenced_sections,
         )
         _defs[id_name] = schema
         properties: dict = {}
@@ -700,11 +790,14 @@ def metainfo_to_json_schema(
         for quantity in getattr(m_def, 'quantities', []):
             if get_id_name(quantity.qualified_name()) in exclude:
                 continue
-            quantity_schema = quantity_to_json_schema(
-                quantity, add_unit_value, add_property_subtypes
+            quantity_schema = _quantity_to_json_schema(
+                quantity=quantity,
+                add_unit_value=add_unit_value,
+                add_referenced_sections=add_referenced_sections,
+                add_property_subtypes=add_property_subtypes,
+                add_section_subtypes=add_section_subtypes,
+                exclude=exclude,
             )
-            quantity_schema.pop('$schema', None)
-            quantity_schema.pop('$defs', None)
             properties[quantity.name] = quantity_schema
 
         # Handles the case where the section itself is a subsection of another section
@@ -715,8 +808,9 @@ def metainfo_to_json_schema(
             child_section = m_def.sub_section
             schema.update(
                 _child_section_to_json_schema(
-                    child_section,
-                    add_unit_value,
+                    child_section=child_section,
+                    add_unit_value=add_unit_value,
+                    add_referenced_sections=add_referenced_sections,
                     add_section_subtypes=add_section_subtypes,
                     add_property_subtypes=add_property_subtypes,
                     exclude=exclude,
@@ -732,8 +826,9 @@ def metainfo_to_json_schema(
             child_section = subsection.sub_section
 
             properties[prop_name] = _child_section_to_json_schema(
-                child_section,
-                add_unit_value,
+                child_section=child_section,
+                add_unit_value=add_unit_value,
+                add_referenced_sections=add_referenced_sections,
                 add_section_subtypes=add_section_subtypes,
                 add_property_subtypes=add_property_subtypes,
                 exclude=exclude,
@@ -745,19 +840,22 @@ def metainfo_to_json_schema(
             properties[prop_name]['$id'] = get_id(
                 subsection,
                 add_unit_value=add_unit_value,
+                add_referenced_sections=add_referenced_sections,
                 add_property_subtypes=add_property_subtypes,
             )
 
         # Add BaseSections as references in allOf
         for base_section in getattr(m_def, 'base_sections', []):
             base_section_id, base_section_schema = _section_to_json_schema(
-                base_section,
-                add_unit_value,
-                add_section_subtypes,
-                add_property_subtypes,
-                exclude,
+                section=base_section,
+                add_unit_value=add_unit_value,
+                add_referenced_sections=add_referenced_sections,
+                add_section_subtypes=add_section_subtypes,
+                add_property_subtypes=add_property_subtypes,
+                exclude=exclude,
             )
-            all_of.append(base_section_schema)
+            if base_section_schema is not None:
+                all_of.append(base_section_schema)
 
         if all_of:
             schema['allOf'] = all_of
@@ -771,11 +869,12 @@ def metainfo_to_json_schema(
             if add_section_subtypes:
                 for inheriting_section in getattr(m_def, 'all_inheriting_sections', []):
                     inheriting_id, inheriting_schema = _section_to_json_schema(
-                        inheriting_section,
-                        add_unit_value,
-                        add_section_subtypes,
-                        add_property_subtypes,
-                        exclude,
+                        section=inheriting_section,
+                        add_unit_value=add_unit_value,
+                        add_referenced_sections=add_referenced_sections,
+                        add_section_subtypes=add_section_subtypes,
+                        add_property_subtypes=add_property_subtypes,
+                        exclude=exclude,
                     )
                     if inheriting_schema is not None:
                         any_of.append(inheriting_schema)
@@ -797,6 +896,7 @@ def metainfo_to_json_schema(
             schema['$id'] = get_id(
                 m_def,
                 add_unit_value=add_unit_value,
+                add_referenced_sections=add_referenced_sections,
                 add_section_subtypes=add_section_subtypes,
                 add_property_subtypes=add_property_subtypes,
             )
@@ -805,12 +905,13 @@ def metainfo_to_json_schema(
         return schema
 
     return _metainfo_to_json_schema(
-        m_def,
-        add_unit_value,
-        add_section_subtypes,
-        add_property_subtypes,
-        exclude,
-        _top_level,
+        m_def=m_def,
+        add_unit_value=add_unit_value,
+        add_referenced_sections=add_referenced_sections,
+        add_section_subtypes=add_section_subtypes,
+        add_property_subtypes=add_property_subtypes,
+        exclude=exclude,
+        _top_level=_top_level,
     )
 
 
@@ -831,15 +932,28 @@ def create_complex_type_schema(base_schema: dict[str, Any]) -> dict[str, Any]:
 
 
 def quantity_to_json_schema(
-    quantity, add_unit_value: bool = False, add_property_subtypes: bool = False
+    *,
+    quantity,
+    add_unit_value: bool = False,
+    add_referenced_sections: bool = False,
+    add_property_subtypes: bool = False,
+    add_section_subtypes: bool = False,
+    exclude=None,
 ) -> dict[str, Any]:
     """
     Generate a JSON Schema (Draft 2020-12) for this Quantity.
 
     Args:
         quantity : The Quantity to convert to JSON Schema.
-        add_unit_value: If True, include a UnitValue definition in the schema for quantities with
-                    units. Default is False.
+        add_unit_value: If True, splits quantities with units into a `value`/`unit` object schema. Default is False.
+        add_referenced_sections: If True, include schemas of referenced sections in the output in $defs. Default is False.
+        add_property_subtypes: If True, include property subtypes in the schema of reference quantities. Default is False.
+        exclude: A list of qualified names to exclude from the schema (used for the referenced schema). Default is None.
+        add_section_subtypes: Is ignored for quantities, but included for consistency with the metainfo_to_json_schema function.
+
+    Returns:
+        dict: A JSON Schema representation of the Quantity.
+
     Always-included keywords:
         `"$schema"`  - The JSONSchema version
         `"$id"`      - Identifier as a resolvable URL
@@ -850,14 +964,14 @@ def quantity_to_json_schema(
         * `"unit"`         - Unit of a quantity as string
         * `"links"`        - List of links for explaining the quantity
         * `"aliases"`       - List of aliases for the quantity
-        * `"categories"`    - List of categories for the quantity
 
 
     Type Data Keywords:
-        * `"type"`                   - type of the quantity
-        * Reference quantities are mapped to type strings.
-        * Scalar quantities are mapped to the corresponding JSON type, e.g. `number`.
-        * Arrays: `shape` is walked from left to right, wrapping each dimension
+        * `"type"`                   - jsonschema type of the quantity
+        * `"nomad_type"`               - metainfo type of the quantity (for backmapping to metainfo)
+        * `Reference` quantities are mapped to type strings.
+        * Scalar quantities are mapped to the corresponding JSON type, e.g. `number`. see `to_json_schema_type` for details.
+        * `Arrays`: `shape` is walked from left to right, wrapping each dimension
         in a nested ``{"type": "array", …, "items": {…}}``. Array shape is
         mapped into `minItems`/`maxItems` as follows:
             * `n` (int)              - `minItems = maxItems = n`
@@ -871,6 +985,7 @@ def quantity_to_json_schema(
             * `"enum"`         - List of allowed values for an Enum quantity
             * `"minimum"`      - Minimum value for a quantity (from ELN annotation)
             * `"maximum"`      - Maximum value for a quantity (from ELN annotation)
+            * `"reference_section_def"` - The schema ID of the referenced section definition (for Reference quantities)
     """
     from nomad.metainfo.metainfo import Reference
 
@@ -956,11 +1071,28 @@ def quantity_to_json_schema(
     # Determine base type
     if isinstance(quantity.type, Reference):
         base_schema = to_json_schema_type(m_str())
-        try:
-            reference_section = f'{quantity.type.target_section_def.qualified_name()}@{quantity.type.target_section_def.definition_id}'
-        except Exception:
-            reference_section = quantity.type.target_section_def.m_path()
-        schema['reference_section_def'] = reference_section
+        reference_section = quantity.type.target_section_def
+        reference_section_id = get_id(
+            reference_section,
+            add_unit_value=add_unit_value,
+            add_referenced_sections=add_referenced_sections,
+            add_property_subtypes=add_property_subtypes,
+        )
+        schema['reference_section_def'] = reference_section_id
+        if add_referenced_sections:
+            reference_section_schema = reference_section.m_to_json_schema(
+                add_unit_value=add_unit_value,
+                add_referenced_sections=add_referenced_sections,
+                add_property_subtypes=add_property_subtypes,
+                exclude=exclude,
+            )
+            reference_section_schema.pop('$schema', None)
+            schema['$defs'] = reference_section_schema.pop('$defs', {})
+            reference_section_name = get_id_name(reference_section.qualified_name())
+            if reference_section_name == '*':
+                reference_section_name = reference_section_id
+            schema['$defs'][reference_section_name] = reference_section_schema
+
     elif isinstance(quantity.type, m_complex):
         base_schema = to_json_schema_type(m_float32())
     else:
@@ -979,6 +1111,7 @@ def quantity_to_json_schema(
     schema['$id'] = get_id(
         quantity,
         add_unit_value=add_unit_value,
+        add_referenced_sections=add_referenced_sections,
         add_property_subtypes=add_property_subtypes,
     )
 

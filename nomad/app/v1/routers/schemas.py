@@ -81,6 +81,7 @@ Format for the returned schema. Available formats:
 
     Type Data Keywords:
       - `"type"`                   - type of the quantity/section.
+      - `"nomad_type"`               - metainfo type of the quantity (for backmapping to metainfo).
       - Scalar quantities are mapped to the corresponding JSON type, e.g. `number`.
       - Arrays: `shape` is walked from left to right, wrapping each dimension
         in a nested ``{"type": "array", …, "items": {…}}``. Array shape is
@@ -96,8 +97,15 @@ Format for the returned schema. Available formats:
           - `"enum"`         - List of allowed values for an Enum quantity
           - `"minimum"`      - Minimum value for a quantity (from ELN annotation)
           - `"maximum"`      - Maximum value for a quantity (from ELN annotation)
-      - Reference quantities are mapped to type strings
-      - Sections have the `object` type
+      - `Reference` quantities are mapped to type strings with an additional `"reference_section_def"` keyword that contains the schema ID of the referenced section definition.
+      - `Sections` have the `object` type
+
+    Notes:
+        - Quantities are added inline to the schema properties.
+        - SubSections and BaseSections are referenced via `$ref` using their schema ID.
+        - BaseSections are handled via `allOf` to support inheritance.
+        - Subtypes are handled through 'anyOf' constructs, allowing for polymorphic behavior in the schema.
+        - The behavior of jsonschema 'allOf' and 'anyOf' is not a one to one coresspondence to python inheritance. See https://json-schema.org/understanding-json-schema/reference/combining.html#allof for details.
   - `metainfo` - The NOMAD-specific serialization format with full fidelity to the original schema.
 """
         ),
@@ -118,14 +126,22 @@ Format for the returned schema. Available formats:
     """
         ),
     ] = False,
+    referenced_sections: Annotated[
+        bool,
+        Query(
+            description='Include the full schema of referenced sections in the output.'
+        ),
+    ] = False,
     section_subtypes: Annotated[
         bool,
-        Query(description='Include subtypes of the specified schema in the output.'),
+        Query(
+            description='Include schemas of subtypes of the specified section in the output. This is restricted to the topmost level m_def.'
+        ),
     ] = False,
     property_subtypes: Annotated[
         bool,
         Query(
-            description='Include subtypes of the properties of the specified schema in the output.'
+            description='Include schemas of subtypes of the properties of the specified section in the output.'
         ),
     ] = False,
 ):
@@ -155,6 +171,7 @@ Format for the returned schema. Available formats:
         return JSONResponse(
             content=section.m_to_json_schema(
                 add_unit_value=unit_value,
+                add_referenced_sections=referenced_sections,
                 add_section_subtypes=section_subtypes,
                 add_property_subtypes=property_subtypes,
             ),

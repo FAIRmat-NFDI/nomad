@@ -2946,6 +2946,7 @@ class Definition(MSection):
     def m_to_json_schema(
         self,
         add_unit_value=False,
+        add_referenced_sections=False,
         add_section_subtypes=False,
         add_property_subtypes=False,
         exclude=None,
@@ -2957,6 +2958,7 @@ class Definition(MSection):
         return metainfo_to_json_schema(
             m_def=self,
             add_unit_value=add_unit_value,
+            add_referenced_sections=add_referenced_sections,
             add_section_subtypes=add_section_subtypes,
             add_property_subtypes=add_property_subtypes,
             exclude=exclude,
@@ -3468,6 +3470,7 @@ class Quantity(Property):
     def m_to_json_schema(
         self,
         add_unit_value=False,
+        add_referenced_sections=False,
         add_section_subtypes=False,
         add_property_subtypes=False,
         exclude=None,
@@ -3476,9 +3479,12 @@ class Quantity(Property):
         Generate a JSON Schema (Draft 2020-12) for this Quantity.
         """
         return quantity_to_json_schema(
-            self,
+            quantity=self,
             add_unit_value=add_unit_value,
+            add_referenced_sections=add_referenced_sections,
             add_property_subtypes=add_property_subtypes,
+            add_section_subtypes=add_section_subtypes,
+            exclude=exclude,
         )
 
 
