@@ -29,7 +29,12 @@ by python import logic. The categories are chosen along infrastructure component
 
 This module also provides utilities to read the configuration from environment variables
 and .yaml files. This is done automatically on import. The precedence is env over .yaml
-over defaults.
+over defaults. Use ``__`` to separate nested keys in environment variable names.
+For example, ``NOMAD__TEMPORAL__PROCESSING_TIMEOUTS__PROCESS_UPLOAD_TIMEOUT=9000``
+sets ``temporal.processing_timeouts.process_upload_timeout`` to 9000 seconds.
+The ``NOMAD_`` prefix also works for explicit paths. Single underscores within
+key names are preserved, and legacy names such as ``NOMAD_SERVICES_API_PORT``
+still work.
 """
 
 import json
@@ -107,43 +112,64 @@ def _load_config_env() -> dict[str, Any]:
     """
     Loads the configuration from environment variables.
 
-    TODO: The current syntax that uses underscores to separate different fields
-    can lead to ambiguities. The models also cannot be used to intelligently
-    decide the target field, because the model may contain discriminated unions,
-    in which case the model __fields__ is undefined. This function simply splits
-    the path at the first underscore and uses the first part as target section
-    and the second part as field name.
+    In legacy names, an exact top-level field name sets that entire field.
+    Otherwise, the longest top-level field name followed by an underscore
+    identifies the section, and the remainder is a single field name.
+
+    Double underscores separate explicit paths of arbitrary depth. Uppercase
+    segments are lowercased; mixed-case segments below the section retain their
+    spelling for case-sensitive map keys (e.g. ``Custom``). Use a JSON object or
+    YAML for map keys that are entirely uppercase. Explicit paths override
+    legacy names, and more specific explicit paths override their parents.
+    When both prefixes target the same explicit path, ``NOMAD__`` wins.
     """
-
-    def add_deep(data, path, value):
-        parts = path.split('_', 1)
-        root = data
-        for i, part in enumerate(parts):
-            if i == len(parts) - 1:
-                root[part] = value
-            else:
-                new = root.get(part, {})
-                root[part] = new
-                root = new
-
+    sections = sorted(Config.model_fields, key=len, reverse=True)
     config_data: dict[str, Any] = {}
-    prefix = 'NOMAD_'
-    for key, value in os.environ.items():
-        if key == CONFIG_ENV or not key.startswith(prefix):
+    explicit_overrides: list[tuple[list[str], bool, Any]] = []
+    legacy_prefix = 'NOMAD_'
+    explicit_prefix = 'NOMAD__'
+    for env_key, raw_value in os.environ.items():
+        if env_key == CONFIG_ENV or not env_key.startswith(legacy_prefix):
             continue
 
-        key = key[len(prefix) :].lower()
-        # Some environment variables starting with NOMAD_ are unavoidable
-        # in docker/kubernetes environments. We should ignore them here,
-        # before they cause a warning later when the config is validated.
-        if all([not key.startswith(field) for field in Config.model_fields.keys()]):
-            continue
-
+        has_explicit_prefix = env_key.startswith(explicit_prefix)
+        prefix = explicit_prefix if has_explicit_prefix else legacy_prefix
+        key = env_key[len(prefix) :]
+        value: Any = raw_value
         try:
-            value = json.loads(value)
-        except json.decoder.JSONDecodeError:
+            value = json.loads(raw_value)
+        except json.JSONDecodeError:
             pass
-        add_deep(config_data, key, value)
+
+        # Ignore variables that don't target a known section (e.g. variables
+        # injected by Docker or Kubernetes).
+        if has_explicit_prefix or '__' in key:
+            section_key, *fields = key.split('__')
+            section_key = section_key.lower()
+            if section_key in Config.model_fields and all(fields):
+                path = [section_key, *(f.lower() if f.isupper() else f for f in fields)]
+                explicit_overrides.append((path, has_explicit_prefix, value))
+            continue
+
+        key = key.lower()
+        section = next(
+            (name for name in sections if key == name or key.startswith(f'{name}_')),
+            None,
+        )
+        if section is None:
+            continue
+
+        if key == section:
+            config_data[section] = value
+        else:
+            field = key[len(section) + 1 :]
+            config_data.setdefault(section, {})[field] = value
+
+    explicit_overrides.sort(key=lambda override: (len(override[0]), override[1]))
+    for path, _, value in explicit_overrides:
+        for part in reversed(path):
+            value = {part: value}
+        config_data = _merge(config_data, value)
 
     return config_data
 
