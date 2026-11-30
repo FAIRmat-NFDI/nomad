@@ -17,9 +17,9 @@
 #
 
 import os
+import sys
 
 import click
-from tqdm import tqdm
 
 from .cli import cli
 
@@ -53,7 +53,14 @@ def clean_staging(path):
         except Exception:  # noqa
             pass
 
-    for root, folders, _ in tqdm(os.walk(path, topdown=False)):
-        for folder in folders:
-            if not os.listdir(full_path := os.path.join(root, folder)):  # noqa
-                safe_remove(full_path)
+    with click.progressbar(
+        os.walk(path, topdown=False),
+        label='Directories visited',
+        show_pos=True,
+        bar_template='%(label)s: %(info)s',
+        file=sys.stderr,
+    ) as directories:
+        for root, folders, _ in directories:
+            for folder in folders:
+                if not os.listdir(full_path := os.path.join(root, folder)):  # noqa
+                    safe_remove(full_path)

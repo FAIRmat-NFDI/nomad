@@ -160,7 +160,6 @@ prometheus-client==0.26.0  # via jupyterhub, nomad-lab, -c requirements-dev.txt
 propcache==0.5.2          # via aiohttp, yarl, -c requirements-dev.txt
 protobuf==6.33.6          # via googleapis-common-protos, opentelemetry-proto, temporalio, -c requirements-dev.txt
 psutil==7.2.2             # via jupyterhub, molid, -c requirements-dev.txt
-py-spy==0.4.2             # via nomad-lab, -c requirements-dev.txt
 pyasn1==0.6.4             # via pyasn1-modules, rfc3161ng, -c requirements-dev.txt
 pyasn1-modules==0.4.2     # via rfc3161ng, -c requirements-dev.txt
 pycparser==3.0 ; implementation_name != 'PyPy' and platform_python_implementation != 'PyPy'  # via cffi, -c requirements-dev.txt

@@ -50,7 +50,6 @@ elasticsearch==9.5.0      # via --override (workspace), -r requirements.txt, nom
 elasticsearch7==7.17.13   # via -r requirements.txt, nomad-lab (pyproject.toml)
 email-validator==2.3.0    # via pydantic, -r requirements.txt
 escapism==1.1.0           # via dockerspawner, -r requirements.txt
-essential-generators==1.0  # via nomad-lab (pyproject.toml)
 et-xmlfile==2.0.0         # via openpyxl, -r requirements.txt
 execnet==2.1.2            # via pytest-xdist
 fastapi==0.136.3          # via fastapi-cache2, h5grove, -r requirements.txt, nomad-lab (pyproject.toml)
@@ -159,7 +158,6 @@ propcache==0.5.2          # via aiohttp, yarl, -r requirements.txt
 protobuf==6.33.6          # via googleapis-common-protos, opentelemetry-proto, temporalio, -r requirements.txt
 psutil==7.2.2             # via jupyterhub, molid, -r requirements.txt
 py-serializable==2.1.0    # via cyclonedx-python-lib
-py-spy==0.4.2             # via -r requirements.txt, nomad-lab (pyproject.toml)
 pyasn1==0.6.4             # via pyasn1-modules, rfc3161ng, -r requirements.txt
 pyasn1-modules==0.4.2     # via rfc3161ng, -r requirements.txt
 pycparser==3.0 ; implementation_name != 'PyPy' and platform_python_implementation != 'PyPy'  # via cffi, -r requirements.txt
@@ -173,12 +171,11 @@ pymatgen==2026.5.4        # via -r requirements.txt, nomad-lab (pyproject.toml)
 pymatgen-core==2026.8.13  # via pymatgen, -r requirements.txt
 pymongo==4.18.2           # via beanie, mongoengine, optimade, -r requirements.txt, nomad-lab (pyproject.toml)
 pyparsing==3.3.2          # via bibtexparser, matplotlib, pip-requirements-parser, rdflib, -r requirements.txt
-pytest==9.1.1             # via pytest-asyncio, pytest-cov, pytest-socket, pytest-split, pytest-timeout, pytest-xdist, nomad-lab (pyproject.toml)
+pytest==9.1.1             # via pytest-asyncio, pytest-cov, pytest-socket, pytest-split, pytest-xdist, nomad-lab (pyproject.toml)
 pytest-asyncio==1.4.0     # via nomad-lab (pyproject.toml)
 pytest-cov==7.1.0         # via nomad-lab (pyproject.toml)
 pytest-socket==0.8.1      # via nomad-lab (pyproject.toml)
 pytest-split==0.11.0      # via nomad-lab (pyproject.toml)
-pytest-timeout==2.4.0     # via nomad-lab (pyproject.toml)
 pytest-xdist==3.8.0       # via nomad-lab (pyproject.toml)
 python-dateutil==2.9.0.post0  # via aiobotocore, botocore, elasticsearch, jupyterhub, matplotlib, pandas, pendulum, rfc3161ng, -r requirements.txt
 python-dotenv==1.2.3      # via pydantic-settings, uvicorn, -r requirements.txt
@@ -214,7 +211,7 @@ sqlalchemy==2.0.52        # via alembic, jupyterhub, -r requirements.txt
 starlette==1.6.0          # via fastapi, -r requirements.txt, nomad-lab (pyproject.toml)
 structlog==26.1.0         # via -r requirements.txt, nomad-lab (pyproject.toml)
 sympy==1.14.0             # via pymatgen-core, -r requirements.txt
-tabulate==0.10.0          # via pymatgen-core, -r requirements.txt, nomad-lab (pyproject.toml)
+tabulate==0.10.0          # via pymatgen-core, -r requirements.txt
 temporalio==1.32.0        # via -r requirements.txt, nomad-lab (pyproject.toml)
 tenacity==9.1.4           # via plotly, -r requirements.txt
 tifffile==2026.3.3 ; python_full_version < '3.12'  # via h5grove, -r requirements.txt
