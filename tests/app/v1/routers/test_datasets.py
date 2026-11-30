@@ -347,7 +347,6 @@ def test_post_datasets(
         dataset_type=dataset_type,
     )
     assert Dataset.m_def.a_mongo.objects().count() == 5
-    # TODO: Assert returned and persisted foreign entries after fixing dataset creation.
 
 
 @pytest.mark.parametrize(

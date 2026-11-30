@@ -547,7 +547,6 @@ class SingleElectronState(MSection):  # inherit from AtomicOrbitalState?
         'degeneracy',
     ]
     s_quantum_number = 0.5
-    # TODO: Introduce nominal_occupation with a compatibility alias in a separate fix.
     nominal_occuption = 1.0  # typos: ignore
 
     l_quantum_symbols = orbitals[-1]

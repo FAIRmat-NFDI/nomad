@@ -765,7 +765,6 @@ class CASPropertyCitation(MSection):
 
     docUri = Quantity(type=str, description='CAS property citation document uri.')
 
-    # TODO: Correct the description keyword in a separate metadata behavior fix.
     sourceNumber = Quantity(
         type=int,
         decription='CAS property citation source number.',  # typos: ignore
@@ -1505,7 +1504,6 @@ class SolarCellJV(PlotSection):
         a_eln=dict(component='NumberEditQuantity'),
     )
 
-    # TODO: Correct maximum with a compatibility alias and review serialized-key changes.
     current_density_at_maximun_power_point = Quantity(  # typos: ignore
         type=np.dtype(np.float64),
         unit='mA / cm**2',
