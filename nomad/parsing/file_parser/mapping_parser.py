@@ -2391,8 +2391,7 @@ class MetainfoParser(MappingParser):
                 ArchiveParser().parse(self.filepath, archive)
                 return archive
             except Exception:
-                # TODO: Correct the logger method in a separate error-handling fix.
-                self.logger.errror('Error loading archive file.')  # typos: ignore
+                self.logger.error('Error loading archive file.')
 
         return None
 

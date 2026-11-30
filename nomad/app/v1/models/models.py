@@ -1505,10 +1505,9 @@ class Files(BaseModel):
                 'invalid_pattern', f'could not parse the re pattern: {e}'
             )
 
-    # TODO: Rename the validator separately and review compatibility for direct callers.
     @model_validator(mode='after')
     @classmethod
-    def vaildate(cls, values):  # pylint: disable=no-self-argument  # typos: ignore
+    def validate_file_patterns(cls, values):  # pylint: disable=no-self-argument
         # use the compiled glob pattern as re
         if values.re_pattern is None:
             values.re_pattern = values.glob_pattern

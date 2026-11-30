@@ -1631,7 +1631,6 @@ class CASPropertyCitation(ArchiveSection):
         type=str,
         description='CAS property citation document uri.',
     )
-    # TODO: Correct the description keyword in a separate metadata behavior fix.
     sourceNumber = Quantity(
         type=int,
         decription='CAS property citation source number.',  # typos: ignore
