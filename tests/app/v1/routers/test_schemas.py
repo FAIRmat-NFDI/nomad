@@ -161,6 +161,12 @@ def test_json_schema_by_m_def(client):
         ),
         pytest.param(
             f'tests.metainfo.test_metainfo.SectionWithBoth@{SectionWithBoth.m_def.definition_id}',
+            'referenced_sections',
+            f'{SCHEMA_ENDPOINT}/tests.metainfo.test_metainfo.SectionWithBoth@{SectionWithBoth.m_def.definition_id}?referenced_sections=true',
+            id='referenced_sections',
+        ),
+        pytest.param(
+            f'tests.metainfo.test_metainfo.SectionWithBoth@{SectionWithBoth.m_def.definition_id}',
             'property_subtypes',
             f'{SCHEMA_ENDPOINT}/tests.metainfo.test_metainfo.SectionWithBoth@{SectionWithBoth.m_def.definition_id}?property_subtypes=true',
             id='property_subtypes',
