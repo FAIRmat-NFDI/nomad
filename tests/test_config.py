@@ -1126,9 +1126,99 @@ def test_authorized_users(conf_yaml, conf_expected, mockopen, monkeypatch):
     assert_config(config, conf_expected)
 
 
+def test_config_env_section_prefix(monkeypatch):
+    """Use the longest matching section and ignore names without a key boundary."""
+    monkeypatch.setitem(
+        Config.model_fields, 'bundle', Config.model_fields['bundle_import']
+    )
+    monkeypatch.setattr(
+        os,
+        'environ',
+        {
+            'NOMAD_BUNDLE_IMPORT_ALLOW_BUNDLES_FROM_OASIS': 'true',
+            'NOMAD_SERVICESFOO_PORT': '1234',
+        },
+    )
+
+    assert nomad.config._load_config_env() == {
+        'bundle_import': {'allow_bundles_from_oasis': True}
+    }
+
+
+@pytest.mark.parametrize('reverse_env', [False, True])
+def test_config_env_explicit_path_precedence(monkeypatch, reverse_env):
+    """Check override precedence in both orders and ignore invalid paths."""
+    variables = [
+        ('NOMAD__UI__THEME__TITLE', 'Double-prefix title'),
+        ('NOMAD_UI__THEME__TITLE', 'Single-prefix title'),
+        ('NOMAD_UI__THEME', '{"title": "Parent title"}'),
+        ('NOMAD_UI_THEME', '{"title": "Legacy title"}'),
+        ('NOMAD_TESTS_ASSUME_AUTH_FOR_USERNAME', 'alice'),
+        ('NOMAD_TESTS__ASSUME_AUTH_FOR_USERNAME', 'bob'),
+        ('NOMAD_UNKNOWN__FIELD', 'ignored'),
+        ('NOMAD_UI__THEME____TITLE', 'ignored'),
+    ]
+    if reverse_env:
+        variables.reverse()
+    monkeypatch.setattr(os, 'environ', dict(variables))
+
+    assert nomad.config._load_config_env() == {
+        'ui': {'theme': {'title': 'Double-prefix title'}},
+        'tests': {'assume_auth_for_username': 'bob'},
+    }
+
+
+@pytest.mark.parametrize('prefix', ['NOMAD_', 'NOMAD__'])
+def test_config_env_deep_explicit_path(monkeypatch, prefix):
+    """Check that both prefixes preserve case-sensitive keys and sibling settings."""
+    config = load_test_config(
+        {},
+        {
+            'NOMAD_CONFIG': '',
+            'NOMAD_UI_UNIT_SYSTEMS': '{"options": {"Custom": {"label": "Lab units"}}}',
+            f'{prefix}UI__UNIT_SYSTEMS__OPTIONS__Custom__UNITS__ENERGY__DEFINITION': 'meV',
+            f'{prefix}BUNDLE_IMPORT__ALLOW_BUNDLES_FROM_OASIS': 'true',
+        },
+        monkeypatch=monkeypatch,
+    )
+
+    options = config.ui.unit_systems.options
+    assert options is not None
+    custom = options['Custom']
+    assert custom.label == 'Lab units'
+    assert custom.units is not None
+    assert custom.units['energy'].definition == 'meV'
+    assert custom.units['time'].definition == 'fs'
+    assert config.bundle_import.allow_bundles_from_oasis is True
+
+
 @pytest.mark.parametrize(
     'conf_env, conf_expected',
     [
+        pytest.param(
+            {
+                'NOMAD_CONFIG': '',
+                'NOMAD_BUNDLE_IMPORT_ALLOW_BUNDLES_FROM_OASIS': 'true',
+            },
+            {'bundle_import': {'allow_bundles_from_oasis': True}},
+            id='underscored-section',
+        ),
+        pytest.param(
+            {
+                'NOMAD_CONFIG': '',
+                'NOMAD_BUNDLE_IMPORT': '{"allow_bundles_from_oasis": true}',
+            },
+            {'bundle_import': {'allow_bundles_from_oasis': True}},
+            id='whole-underscored-section',
+        ),
+        pytest.param(
+            {
+                'NOMAD_CONFIG': '',
+                'NOMAD__BUNDLE_IMPORT': '{"allow_bundles_from_oasis": true}',
+            },
+            {'bundle_import': {'allow_bundles_from_oasis': True}},
+            id='double-prefix-whole-section',
+        ),
         pytest.param(
             {'NOMAD_OASIS_ALLOWED_USERS': '["a@x.yz", "b@x.yz"]'},
             {'oasis': {'allowed_users': ['a@x.yz', 'b@x.yz']}},
@@ -1181,6 +1271,7 @@ def test_authorized_users(conf_yaml, conf_expected, mockopen, monkeypatch):
     ],
 )
 def test_json_values(conf_env, conf_expected, monkeypatch):
+    """Check that env values load as individual fields or whole sections."""
     config = load_test_config({}, conf_env, monkeypatch=monkeypatch)
     assert_config(config, conf_expected)
 
