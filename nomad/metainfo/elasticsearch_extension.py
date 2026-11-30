@@ -514,10 +514,13 @@ class DocumentType:
             return None
 
         if self._dynamic_schema_sections is None:
+            # Section extensions contribute quantities without joining the
+            # Python inheritance tree, but suggestions also use their names.
             self._dynamic_schema_sections = {
                 m_def.qualified_name(): m_def
                 for section in self._get_dynamic_root_sections()
-                for m_def in find_base_classes(section.section_cls)
+                for base in find_base_classes(section.section_cls)
+                for m_def in [base, *base.extending_sections]
             }
         section = self._dynamic_schema_sections.get(schema)
         if section is None:

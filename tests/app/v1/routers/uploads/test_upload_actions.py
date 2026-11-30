@@ -599,7 +599,14 @@ def test_assign_doi_upload(
     doi_name = response['data']['doi']['id']
     assert_doi_name(doi_name)
     (payload,) = datacite_mock.payloads
-    assert payload['data']['attributes']['publisher'] == {
+    attributes = payload['data']['attributes']
+    assert attributes['alternateIdentifiers'] == [
+        {
+            'alternateIdentifier': response['data']['upload_id'],
+            'alternateIdentifierType': 'InternalID',
+        }
+    ]
+    assert attributes['publisher'] == {
         'name': datacite_publisher['name'],
         'publisherIdentifier': datacite_publisher['publisher_identifier'],
         'publisherIdentifierScheme': datacite_publisher['publisher_identifier_scheme'],

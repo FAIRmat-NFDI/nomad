@@ -23,6 +23,7 @@ import pytest
 
 from nomad import processing as proc
 from nomad import utils
+from nomad.common import now
 from nomad.datamodel import Dataset
 from nomad.search import search
 from nomad.utils.exampledata import ExampleData
@@ -50,6 +51,7 @@ class TestEditRepo:
             dataset_id='example_ds',
             dataset_name='example_ds',
             user_id=user1.user_id,
+            dataset_create_time=now(),
         )
         self.example_dataset.a_mongo.create()
 
@@ -57,6 +59,7 @@ class TestEditRepo:
             dataset_id='other_example_ds',
             dataset_name='other_example_ds',
             user_id=user2.user_id,
+            dataset_create_time=now(),
         )
         self.other_example_dataset.a_mongo.create()
 

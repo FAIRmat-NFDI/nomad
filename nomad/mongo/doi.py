@@ -26,14 +26,13 @@ import datetime
 from mongoengine import Document, EmbeddedDocument, StringField
 
 from nomad.datacite import (
-    create_attributes_from_args,
+    DoiRequestAttributes,
     create_doi,
     delete_doi,
     generate_dataset_target_url,
     generate_unique_doi_name,
     publish_doi,
 )
-from nomad.datamodel import User
 from nomad.mongo.fields import UTCDateTimeField
 
 
@@ -72,13 +71,12 @@ class DOI(Document):
 
         return doi
 
-    def create_draft(self, title: str, publicationYear: int, user: User):
+    def create_draft(self, attributes: DoiRequestAttributes):
         """Registers DOI in DataCite. Only allowed for created DOIs."""
         assert self.state == 'created', (
             'can only create draft for dois with state created'
         )
 
-        attributes = create_attributes_from_args(title, publicationYear, user)
         attributes.doi = self.doi
         attributes.url = self.url
         create_doi(attributes)

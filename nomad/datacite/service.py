@@ -19,6 +19,7 @@
 from typing import TYPE_CHECKING
 
 from nomad import datamodel
+from nomad.common import now
 from nomad.config import config
 from nomad.datamodel.data import User
 from nomad.datamodel.datamodel import Dataset
@@ -26,6 +27,7 @@ from nomad.datamodel.datamodel import Dataset
 from .client import DataCiteClient
 from .models import (
     Affiliation,
+    AlternateIdentifier,
     Creator,
     DoiRequestAttributes,
     Publisher,
@@ -58,6 +60,12 @@ def convert_user_to_creator(user: User) -> Creator:
 
     creator = Creator(name=user.name, affiliation=[affiliation])
     return creator
+
+
+def convert_id_alternate_identifier(id: str) -> AlternateIdentifier:
+    return AlternateIdentifier(
+        alternateIdentifier=id, alternateIdentifierType='InternalID'
+    )
 
 
 def generate_base_attributes() -> DoiRequestAttributes:
@@ -115,10 +123,13 @@ def delete_doi(doi: str):
 
 def create_attributes_from_dataset(dataset: Dataset) -> DoiRequestAttributes:
     attributes = generate_base_attributes()
-    attributes.titles = [Title(title=dataset.dataset_name)]
+    attributes.titles = [Title(title=f'NOMAD dataset: {dataset.dataset_name}')]
     attributes.creators = [convert_user_id_to_creator(dataset.user_id)]
-    attributes.publicationYear = dataset.dataset_create_time.year
+    attributes.publicationYear = now().year
     attributes.doi = dataset.doi
+    attributes.alternateIdentifiers = [
+        convert_id_alternate_identifier(dataset.dataset_id)
+    ]
 
     return attributes
 
@@ -127,7 +138,10 @@ def create_attributes_from_upload(upload: 'Upload') -> DoiRequestAttributes:
     attributes = generate_base_attributes()
     attributes.titles = [Title(title=upload.upload_name)]
     attributes.creators = [convert_user_id_to_creator(upload.main_author)]
-    attributes.publicationYear = upload.upload_create_time.year
+    attributes.publicationYear = upload.publish_time.year
+    attributes.alternateIdentifiers = [
+        convert_id_alternate_identifier(upload.upload_id)
+    ]
 
     return attributes
 
