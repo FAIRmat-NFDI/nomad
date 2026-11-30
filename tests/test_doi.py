@@ -21,7 +21,7 @@ import datetime
 import pytest
 
 from nomad.config import config
-from nomad.datacite import DataCiteException
+from nomad.datacite import DataCiteException, create_attributes_from_args
 from nomad.datacite.utils import generate_unique_doi_name
 from nomad.mongo.doi import DOI
 from tests.fixtures.infrastructure import DataciteMock
@@ -49,8 +49,14 @@ def test_create(mongo_function, user1, no_warn):
 
 def test_create_draft_doi(datacite_mock, mongo_function, user1, no_warn):
     doi = DOI.create()
-    doi.create_draft('the_title', 2026, user1)
+    doi.create_draft(create_attributes_from_args('the_title', 2026, user1))
     assert doi.state == 'draft'
+    (payload,) = datacite_mock.payloads
+    attributes = payload['data']['attributes']
+    assert attributes['doi'] == doi.doi
+    assert attributes['url'] == doi.url
+    assert attributes['titles'] == [{'title': 'the_title'}]
+    assert attributes['publicationYear'] == 2026
 
     doi.delete()
     assert DOI.objects(doi=doi.doi).first() is None
@@ -78,7 +84,7 @@ def test_datacite_requests(
     doi.save()
 
     if response_ok:
-        doi.create_draft('the_title', 2026, user1)
+        doi.create_draft(create_attributes_from_args('the_title', 2026, user1))
         assert DOI.objects(doi=doi.doi).first() is not None
         assert DOI.objects(doi=doi.doi).first().state == 'draft'
 
@@ -91,7 +97,7 @@ def test_datacite_requests(
 
     elif not response_ok and config.datacite.enabled:
         with pytest.raises(DataCiteException):
-            doi.create_draft('the_title', 2026, user1)
+            doi.create_draft(create_attributes_from_args('the_title', 2026, user1))
 
 
 def test_generate_unique_doi_name():
@@ -201,6 +207,7 @@ def test_create_doi_for_upload_targets_project_page(
         upload_name='the_title',
         main_author='main_author',
         upload_create_time=datetime.datetime(2026, 1, 1),
+        publish_time=datetime.datetime(2027, 1, 1),
     )
 
     doi = create_doi_for_upload(upload)
@@ -208,6 +215,11 @@ def test_create_doi_for_upload_targets_project_page(
     (attributes,) = captured_doi_attributes
     assert attributes.doi == doi
     assert attributes.url == 'https://nomad.example.org/projects/upload_id'
+    assert attributes.publicationYear == 2027
+
+    (alternate_identifier,) = attributes.alternateIdentifiers
+    assert alternate_identifier.alternateIdentifier == upload.upload_id
+    assert alternate_identifier.alternateIdentifierType == 'InternalID'
 
 
 @pytest.mark.parametrize(
@@ -235,6 +247,7 @@ def test_create_doi_for_dataset_targets_dataset_path(
         monkeypatch.setattr(config.datacite, 'dataset_path', dataset_path)
     dataset = SimpleNamespace(
         doi=None,
+        dataset_id='dataset_id',
         dataset_name='the_title',
         user_id='user_id',
         dataset_create_time=datetime.datetime(2026, 1, 1),
@@ -244,3 +257,7 @@ def test_create_doi_for_dataset_targets_dataset_path(
 
     (attributes,) = captured_doi_attributes
     assert attributes.url == f'https://nomad.example.org{expected_path}/{doi}'
+
+    (alternate_identifier,) = attributes.alternateIdentifiers
+    assert alternate_identifier.alternateIdentifier == dataset.dataset_id
+    assert alternate_identifier.alternateIdentifierType == 'InternalID'

@@ -23,6 +23,7 @@ import pytest
 
 from nomad import processing
 from nomad.app.v1.models import Any_, Query
+from nomad.common import now
 from nomad.datamodel import Dataset
 from nomad.mongo.doi import DOI
 from nomad.search import search
@@ -519,8 +520,21 @@ def test_assign_doi_dataset(
     assert_dataset(dataset, user_id=user1.user_id)
     assert dataset['doi'] is not None
     assert DOI.objects().count() == 2
+
     (payload,) = datacite_mock.payloads
-    assert payload['data']['attributes']['publisher'] == {
+    attributes = payload['data']['attributes']
+    assert attributes['doi'] == dataset['doi']
+    assert attributes['titles'] == [
+        {'title': f'NOMAD dataset: {dataset["dataset_name"]}'}
+    ]
+    assert attributes['publicationYear'] == now().year
+    assert attributes['alternateIdentifiers'] == [
+        {
+            'alternateIdentifier': dataset['dataset_id'],
+            'alternateIdentifierType': 'InternalID',
+        }
+    ]
+    assert attributes['publisher'] == {
         'name': datacite_publisher['name'],
         'publisherIdentifier': datacite_publisher['publisher_identifier'],
         'publisherIdentifierScheme': datacite_publisher['publisher_identifier_scheme'],

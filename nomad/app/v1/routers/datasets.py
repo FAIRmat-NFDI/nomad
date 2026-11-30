@@ -30,7 +30,7 @@ from nomad import datamodel, processing, utils
 from nomad.app.v1.routers.auth import get_current_user
 from nomad.auth.scopes import Scope
 from nomad.config import config
-from nomad.datacite import DataCiteException
+from nomad.datacite import DataCiteException, create_attributes_from_dataset
 from nomad.datamodel import Dataset as DatasetDefinitionCls
 from nomad.metainfo.elasticsearch_extension import entry_type
 from nomad.mongo.doi import DOI
@@ -644,11 +644,8 @@ def assign_doi(
     doi = DOI.create()  # does not save DOI document
 
     try:
-        doi.create_draft(
-            title=f'NOMAD dataset: {dataset.dataset_name}',
-            publicationYear=datetime.now(UTC).year,
-            user=user,
-        )  # saves DOI document
+        attributes = create_attributes_from_dataset(dataset)
+        doi.create_draft(attributes)  # saves DOI document
     except DataCiteException:
         raise _create_exception(*_datacite_draft_failed)
     except MongoEngineException:

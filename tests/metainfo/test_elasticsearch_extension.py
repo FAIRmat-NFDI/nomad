@@ -32,6 +32,7 @@ from nomad.metainfo import (
     MSection,
     Package,
     Quantity,
+    Section,
     SubSection,
     Unit,
 )
@@ -891,7 +892,7 @@ def dynamic_schemas():
 
     entry_type.reload_quantities_dynamic()
     entry_type._dynamic_root_sections = [Root.m_def, Entry.m_def]
-    yield
+    yield Root
     entry_type.reload_quantities_dynamic()
 
 
@@ -969,6 +970,23 @@ def test_get_dynamic_quantity_reload(dynamic_schemas):
     assert entry_type.get_dynamic_quantity(name) is None
 
 
+def test_get_dynamic_quantity_extension(dynamic_schemas):
+    """Resolve suggestions whose quantities come from a section extension."""
+
+    class RootExtension(dynamic_schemas):
+        m_def = Section(extends_base_section=True)
+        extension_value = Quantity(type=str)
+
+    name = (
+        f'data.extension_value{schema_separator}{RootExtension.m_def.qualified_name()}'
+    )
+    quantities = list(entry_type.iter_dynamic_quantities())
+    quantity = next(q for q in quantities if q.qualified_name == name)
+    resolved = entry_type.get_dynamic_quantity(name)
+    assert resolved is not None, name
+    assert dynamic_quantity_key(resolved) == dynamic_quantity_key(quantity)
+
+
 def test_dynamic_quantities_plugin(plugin_schema):
     """All suggested dynamic quantities resolve by name, and lazily also deeper
     than the cycle limit used for the suggestions."""
@@ -976,7 +994,9 @@ def test_dynamic_quantities_plugin(plugin_schema):
     assert quantities
     for quantity in quantities:
         resolved = entry_type.get_dynamic_quantity(quantity.qualified_name)
-        assert resolved is not None
+        assert resolved is not None, (
+            f'Suggested dynamic quantity could not be resolved: {quantity.qualified_name}'
+        )
         assert dynamic_quantity_key(resolved) == dynamic_quantity_key(quantity)
 
     schema = 'nomadschemaexample.schema.MySchema'

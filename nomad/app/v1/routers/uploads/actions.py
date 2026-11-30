@@ -26,8 +26,7 @@ from mongoengine.errors import MongoEngineException
 
 from nomad.app.v1.models.models import MetadataPagination, Owner
 from nomad.app.v1.routers.entries import perform_search
-from nomad.datacite import DataCiteException
-from nomad.datacite.service import create_doi_for_upload, publish_doi
+from nomad.datacite import DataCiteException, create_doi_for_upload, publish_doi
 from nomad.mongo.doi import EmbeddedDOI
 from nomad.processing.base import ProcessFailure
 from nomad.search import QueryValidationError, search_iterator

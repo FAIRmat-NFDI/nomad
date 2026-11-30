@@ -134,6 +134,7 @@ select = [
   "FAST", # FastAPI
   "I001", # sort imports
   "PL", # pylint
+  "TID251", # enforce public package imports
   "UP", # pyupgrade
   "W", # pycodestyle
 ]
@@ -160,9 +161,17 @@ isort.split-on-trailing-comma = false
 
 [tool.ruff.lint.extend-per-file-ignores]
 "__init__.py" = ["F401", "I001"]
+"nomad/datacite/**" = ["TID251"]
+"tests/**" = ["TID251"]
 "nomad/app/v1/models/graph/utils.py" = [
   "UP007",
 ] # causes pydantic model building errors
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"nomad.datacite.client".msg = "Import from nomad.datacite instead."
+"nomad.datacite.models".msg = "Import from nomad.datacite instead."
+"nomad.datacite.service".msg = "Import from nomad.datacite instead."
+"nomad.datacite.utils".msg = "Import from nomad.datacite instead."
 
 [tool.ruff.lint.flake8-copyright]
 notice-rgx = '''(?m)^#
