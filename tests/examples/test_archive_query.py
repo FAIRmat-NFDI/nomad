@@ -16,13 +16,12 @@
 # limitations under the License.
 #
 
-import importlib
-import os.path
-import sys
+import runpy
 
 from nomad.utils.exampledata import ExampleData
 from tests.normalizing.conftest import run_normalize
 from tests.parsing.test_parsing import run_singular_parser
+from tests.paths import EXAMPLES_DIR, TEST_DATA_DIR
 
 
 def test_archive_query(
@@ -33,9 +32,7 @@ def test_archive_query(
     user1,
     capsys,
 ):
-    mainfile = os.path.join(
-        __file__, '..', '..', 'data', 'examples', 'archive_query_vasprun.xml.gz'
-    )
+    mainfile = str(TEST_DATA_DIR / 'examples/archive_query_vasprun.xml.gz')
     archive = run_singular_parser('parsers/vasp', mainfile)
     run_normalize(archive)
     archive.metadata.apply_archive_metadata(archive)
@@ -45,8 +42,7 @@ def test_archive_query(
     data.create_entry(upload_id='test_upload_id', entry_archive=archive)
     data.save()
 
-    sys.path.append('examples/archive')
-    importlib.import_module('archive_query', 'nomad')
+    runpy.run_path(str(EXAMPLES_DIR / 'archive/archive_query.py'))
 
     captured = capsys.readouterr()
     assert captured.err == ''

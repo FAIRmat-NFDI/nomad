@@ -26,7 +26,27 @@ The following depicts the used hierarchy of fixtures:
 Otherwise the test submodules follow the names of the nomad code modules.
 """
 
-from nomad.config import config
+import os
+
+# The config is loaded on import, before pytest fixtures can isolate it. Keep
+# only the environment overrides used by integration tests (see .gitlab-ci.yml).
+_INTEGRATION_CONFIG_ENV = {
+    'NOMAD_ELASTIC_HOST',
+    'NOMAD_ELASTIC_PORT',
+    'NOMAD_ELASTIC_VERSION',
+    'NOMAD_KEYCLOAK_PASSWORD',
+    'NOMAD_MONGO_HOST',
+    'NOMAD_MONGO_PORT',
+    'NOMAD_NORMALIZE_SPRINGER_DB_PATH',
+    'NOMAD_SERVICES_API_SECRET',
+}
+for name in tuple(os.environ):
+    if name.startswith('NOMAD_') and name not in _INTEGRATION_CONFIG_ENV:
+        del os.environ[name]
+# An explicitly empty NOMAD_CONFIG prevents fallback to ./nomad.yaml.
+os.environ['NOMAD_CONFIG'] = ''
+
+from nomad.config import config  # noqa: E402
 
 
 # This should be setup with fixtures with in conftest.py, but it will be too late.

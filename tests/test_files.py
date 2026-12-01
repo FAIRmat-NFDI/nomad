@@ -67,6 +67,7 @@ from nomad.files.public_storage import (
 from nomad.files.zip_index import RangeTailFile
 from nomad.mongo.package import PackageDefinition
 from nomad.processing import Upload
+from tests.paths import TEST_DATA_DIR
 
 EntryWithFiles = tuple[datamodel.EntryMetadata, str]
 UploadWithFiles = tuple[str, list[datamodel.EntryMetadata], UploadFiles]
@@ -77,8 +78,9 @@ PublicUploadWithFiles = tuple[str, list[datamodel.EntryMetadata], PublicUploadFi
 # changed to examples_vasp.zip for using vasp parser
 example_mainfile_raw_path = 'examples_template/template.json'
 
-example_file = 'tests/data/proc/examples_template.zip'
-example_directory = 'tests/data/proc/examples_template'
+_PROC_DATA_DIR = TEST_DATA_DIR / 'proc'
+example_file = str(_PROC_DATA_DIR / 'examples_template.zip')
+example_directory = str(_PROC_DATA_DIR / 'examples_template')
 example_file_contents = [
     'examples_template/template.json',
     'examples_template/1.aux',
@@ -86,15 +88,15 @@ example_file_contents = [
     'examples_template/3.aux',
     'examples_template/4.aux',
 ]
-example_file_aux = 'tests/data/proc/examples_template/1.aux'
-example_file_mainfile = 'tests/data/proc/examples_template/template.json'
-example_file_mainfile_different_atoms = (
-    'tests/data/proc/templates/different_atoms/template.json'
+example_file_aux = str(_PROC_DATA_DIR / 'examples_template/1.aux')
+example_file_mainfile = str(_PROC_DATA_DIR / example_mainfile_raw_path)
+example_file_mainfile_different_atoms = str(
+    _PROC_DATA_DIR / 'templates/different_atoms/template.json'
 )
-example_file_unparsable = 'tests/data/proc/templates/unparsable/template.json'
-example_file_vasp_with_binary = 'tests/data/proc/example_vasp_with_binary.zip'
-example_file_corrupt_zip = 'tests/data/proc/examples_corrupt_zip.zip'
-empty_file = 'tests/data/proc/empty.zip'
+example_file_unparsable = str(_PROC_DATA_DIR / 'templates/unparsable/template.json')
+example_file_vasp_with_binary = str(_PROC_DATA_DIR / 'example_vasp_with_binary.zip')
+example_file_corrupt_zip = str(_PROC_DATA_DIR / 'examples_corrupt_zip.zip')
+empty_file = str(_PROC_DATA_DIR / 'empty.zip')
 example_archive_contents = {
     'run': [],
     'metadata': {},
@@ -375,7 +377,7 @@ class UploadFilesContract(UploadFilesFixtures):
     def test_raw_directory_list(self, test_upload: UploadWithFiles, path: str):
         upload_id, _, upload_files = test_upload
         # Add file to root to test corner case
-        append_raw_files(upload_id, 'tests/data/proc/examples_template/1.aux', '1.aux')
+        append_raw_files(upload_id, example_file_aux, '1.aux')
         # Test recursive call (but do not verify result)
         upload_files.raw_listdir(path, files_only=False, recursive=True)
         # Test non-recursive call, verify result partially

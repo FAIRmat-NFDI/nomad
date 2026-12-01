@@ -36,6 +36,7 @@ from nomad.config import config
 from nomad.processing import Entry, ProcessStatus, Upload
 from nomad.search import search
 from nomad.utils.exampledata import ExampleData
+from tests.paths import TEST_DATA_DIR
 
 # TODO there is much more to test
 
@@ -85,9 +86,8 @@ class TestParse:
         assert result.exit_code == 0
 
     def test_save_plot_dir(self):
-        directory = 'tests/data/datamodel/metainfo/plotly'
         mainfile = 'plotly.schema.archive.yaml'
-        mainfile_path = os.path.join(directory, mainfile)
+        mainfile_path = str(TEST_DATA_DIR / 'datamodel/metainfo/plotly' / mainfile)
         with tempfile.TemporaryDirectory() as tmpdirname:
             result = invoke_cli(
                 cli,

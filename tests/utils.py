@@ -28,6 +28,8 @@ from typing import Any
 
 import pytest
 
+from tests.paths import TEST_DATA_DIR
+
 
 class ListWithSortKey(list):
     """List with an attribute `sort_key`.
@@ -137,7 +139,7 @@ def create_template_upload_file(
     """
 
     if mainfiles is None:
-        mainfiles = 'tests/data/proc/templates/template.json'
+        mainfiles = str(TEST_DATA_DIR / 'proc/templates/template.json')
 
     if isinstance(mainfiles, str):
         mainfiles = [mainfiles]

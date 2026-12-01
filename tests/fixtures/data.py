@@ -39,6 +39,7 @@ from nomad.utils.exampledata import ExampleData
 from tests.fixtures.infrastructure import TemporalWorkerContext
 from tests.normalizing.conftest import run_normalize
 from tests.parsing import test_parsing
+from tests.paths import TEST_DATA_DIR
 from tests.processing import test_data as test_processing
 from tests.test_files import empty_file, example_file_vasp_with_binary
 from tests.utils import (
@@ -51,7 +52,7 @@ from tests.variables import python_schema_name, yaml_schema_name, yaml_schema_ro
 
 @pytest.fixture(scope='session')
 def example_mainfile() -> tuple[str, str]:
-    return ('parsers/template', 'tests/data/templates/template.json')
+    return ('parsers/template', str(TEST_DATA_DIR / 'templates/template.json'))
 
 
 @pytest.fixture(scope='function', params=['empty_file', 'example_file'])
@@ -59,16 +60,12 @@ def example_upload(request, tmp) -> str:
     if request.param == 'empty_file':
         return create_template_upload_file(tmp, mainfiles=[], auxfiles=0)
 
-    return create_template_upload_file(
-        tmp, mainfiles=['tests/data/proc/templates/template.json']
-    )
+    return create_template_upload_file(tmp)
 
 
 @pytest.fixture(scope='function')
 def non_empty_example_upload(tmp):
-    return create_template_upload_file(
-        tmp, mainfiles=['tests/data/proc/templates/template.json']
-    )
+    return create_template_upload_file(tmp)
 
 
 @pytest.fixture(scope='session')
