@@ -32,6 +32,7 @@ from nomad.datamodel.metainfo import SCHEMA_IMPORT_ERROR, runschema
 from nomad.datamodel.metainfo.annotations import Condition, RegexCondition, Rule, Rules
 from nomad.metainfo import MSection, SubSection
 from nomad.utils.json_transformer import Transformer
+from tests.paths import EXAMPLES_DIR
 from tests.processing import test_data as test_processing
 
 # TODO: more tests
@@ -205,16 +206,10 @@ async def test_async_query_parallel(
 
 
 def load_example(path: str):
-    current_dir = os.getcwd()
-    rules_path = os.path.join(
-        current_dir, 'examples', 'data', 'json_transformer', path + '.json'
-    )
-    expected_path = os.path.join(
-        current_dir, 'examples', 'data', 'json_transformer', 'expected.json'
-    )
-    with open(rules_path) as file:
+    examples = EXAMPLES_DIR / 'data/json_transformer'
+    with (examples / f'{path}.json').open() as file:
         rules_data = json.load(file)
-    with open(expected_path) as f:
+    with (examples / 'expected.json').open() as f:
         expected = json.load(f)
 
     transformation_dict = {}

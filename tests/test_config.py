@@ -20,6 +20,7 @@ import os
 import re
 import threading
 from typing import get_args
+from unittest.mock import Mock
 
 import pytest
 import yaml
@@ -40,6 +41,15 @@ from nomad.config.models.plugins import ParserEntryPoint, SchemaPackageEntryPoin
 from nomad.utils import flatten_dict
 
 from .utils import assert_log
+
+
+@pytest.fixture(autouse=True)
+def _isolate_config_sources(monkeypatch):
+    """Load defaults unless the test provides its own files or overrides."""
+    for name in tuple(os.environ):
+        if name.startswith('NOMAD_'):
+            monkeypatch.delenv(name)
+    monkeypatch.setenv(CONFIG_ENV, '')
 
 
 def assert_dict_str_str(dct: dict):
@@ -85,9 +95,11 @@ def test_datacite_invalid_publisher(enabled, datacite_publisher, field, missing)
 def load_test_config(conf_yaml, conf_env, mockopen=None, monkeypatch=None):
     if conf_env:
         assert_dict_str_str(conf_env)
-        monkeypatch.setattr('os.environ', conf_env)
-    config_file = os.environ.get('NOMAD_CONFIG', 'nomad.yaml')
+        for name, value in conf_env.items():
+            monkeypatch.setenv(name, value)
     if conf_yaml:
+        config_file = 'test-config.yaml'
+        monkeypatch.setenv(CONFIG_ENV, config_file)
         mockopen.write(config_file, yaml.dump(conf_yaml))
         old = os.path.exists
         monkeypatch.setattr(
@@ -123,18 +135,31 @@ def assert_config(config, config_expected):
         assert root == val
 
 
-def test_config_file_change(mockopen, monkeypatch):
-    """Tests that changing the config file path works."""
-    conf_yaml = {'fs': {'public': 'test'}}
-    conf_env = {'NOMAD_CONFIG': 'test.yaml'}
-    config = load_test_config(conf_yaml, conf_env, mockopen, monkeypatch)
-    assert_config(config, conf_yaml)
-
-
 def _write_config(path, config_dict):
     with open(path, 'w') as file:
         file.write(yaml.dump(config_dict))
     return str(path)
+
+
+@pytest.mark.parametrize(
+    'config_file, expected',
+    [
+        pytest.param(None, 'default-file', id='cwd'),
+        pytest.param('test.yaml', 'explicit-file', id='env'),
+        pytest.param('', '.volumes/fs/public', id='disabled'),
+    ],
+)
+def test_config_file_path(config_file, expected, tmp_path, monkeypatch):
+    """Use nomad.yaml in the working directory only when NOMAD_CONFIG is unset."""
+    monkeypatch.chdir(tmp_path)
+    _write_config(tmp_path / 'nomad.yaml', {'fs': {'public': 'default-file'}})
+    _write_config(tmp_path / 'test.yaml', {'fs': {'public': 'explicit-file'}})
+    if config_file is None:
+        monkeypatch.delenv(CONFIG_ENV)
+    else:
+        monkeypatch.setenv(CONFIG_ENV, config_file)
+
+    assert load_config().fs.public == expected
 
 
 @pytest.mark.parametrize(
@@ -191,7 +216,6 @@ def test_config_multiple_files(source, tmp_path, monkeypatch):
         monkeypatch.setenv(CONFIG_ENV, os.pathsep.join([first, second]))
         config = load_config()
     else:
-        monkeypatch.delenv(CONFIG_ENV, raising=False)
         config = load_config(files=[first, second])
 
     assert config.fs.public == 'second'
@@ -219,7 +243,7 @@ def test_config_section_is_not_a_mapping(tmp_path, monkeypatch):
     names the offending field, not an AttributeError from the extra field validator.
     """
     monkeypatch.setenv(
-        'NOMAD_CONFIG', _write_config(tmp_path / 'nomad.yaml', {'north': 'not a dict'})
+        CONFIG_ENV, _write_config(tmp_path / 'nomad.yaml', {'north': 'not a dict'})
     )
 
     with pytest.raises(ValidationError) as exc_info:
@@ -463,15 +487,25 @@ def test_plugin_entry_points(conf_yaml, conf_expected, mockopen, monkeypatch):
     assert_config(config, conf_expected)
 
 
-def test_parser_plugins():
+def test_parser_plugins(monkeypatch):
+    """Discover and register a parser without depending on installed plugins."""
+    entry_point = Mock(value='test_parser:parser')
+    entry_point.load.return_value = ParserEntryPoint(name='Test parser')
+    entry_point.dist.metadata = Mock()
+    entry_point.dist.metadata.get_all.return_value = None
+    entry_point.dist.metadata.get.return_value = 'Test parser package'
+    entry_point.dist.version = '1.0.0'
+    discover = Mock(return_value=[entry_point])
+    monkeypatch.setattr('nomad.config.models.config.entry_points', discover)
+
     config = load_config()
     config.load_plugins()
-    parsers = [
-        entry_point
-        for entry_point in config.plugins.entry_points.options.values()
-        if isinstance(entry_point, ParserEntryPoint)
-    ]
-    assert len(parsers) == 68
+
+    discover.assert_called_once_with(group='nomad.plugin')
+    parser = config.plugins.entry_points.options[entry_point.value]
+    assert isinstance(parser, ParserEntryPoint)
+    assert parser.name == 'Test parser'
+    assert parser.plugin_package == 'test_parser'
 
 
 def test_plugin_polymorphism(mockopen, monkeypatch):
@@ -1172,9 +1206,8 @@ def test_config_env_explicit_path_precedence(monkeypatch, reverse_env):
 def test_config_env_deep_explicit_path(monkeypatch, prefix):
     """Check that both prefixes preserve case-sensitive keys and sibling settings."""
     config = load_test_config(
-        {},
+        None,
         {
-            'NOMAD_CONFIG': '',
             'NOMAD_UI_UNIT_SYSTEMS': '{"options": {"Custom": {"label": "Lab units"}}}',
             f'{prefix}UI__UNIT_SYSTEMS__OPTIONS__Custom__UNITS__ENERGY__DEFINITION': 'meV',
             f'{prefix}BUNDLE_IMPORT__ALLOW_BUNDLES_FROM_OASIS': 'true',
@@ -1272,7 +1305,7 @@ def test_config_env_deep_explicit_path(monkeypatch, prefix):
 )
 def test_json_values(conf_env, conf_expected, monkeypatch):
     """Check that env values load as individual fields or whole sections."""
-    config = load_test_config({}, conf_env, monkeypatch=monkeypatch)
+    config = load_test_config(None, conf_env, monkeypatch=monkeypatch)
     assert_config(config, conf_expected)
 
 

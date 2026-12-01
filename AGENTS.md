@@ -21,6 +21,10 @@
 - Put state transitions and reusable invariants in the domain layer. Use application services for workflows spanning repositories or external systems, and make race-sensitive transitions atomic in an adapter behind a purpose-specific port method.
 - Add fast unit tests for domain and application behavior with in-memory/fake ports, plus focused integration tests for each infrastructure adapter. Preserve compatibility facades only during migrations; new code must use the layered interfaces.
 
+## Test fixture paths
+
+- Use `TEST_DATA_DIR` and `EXAMPLES_DIR` from `tests.paths` for checked-in test inputs. Build paths from these roots (for example, `TEST_DATA_DIR / 'proc/examples_template.zip'`) instead of using `tests/data/...`, `examples/...`, or `Path.cwd()` to locate fixtures.
+
 ## Security awareness
 
 - Proactively flag every security issue you notice while reviewing or modifying the code, even when it is unrelated to the current task. Never silently ignore an out-of-scope security concern.

@@ -17,10 +17,11 @@
 #
 
 from tests.normalizing.conftest import run_processing
+from tests.paths import TEST_DATA_DIR
 
 
 def test_h5_parser(raw_files_function, no_warn):
-    directory = 'tests/data/datamodel/metainfo/eln/h5'
+    directory = str(TEST_DATA_DIR / 'datamodel/metainfo/eln/h5')
     mainfile = 'h5.schema.archive.yaml'
 
     test_archive = run_processing(directory, mainfile)
