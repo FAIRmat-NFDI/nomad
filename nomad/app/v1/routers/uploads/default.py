@@ -21,6 +21,7 @@ import os
 import shutil
 from datetime import UTC, datetime
 from typing import Annotated, Any, cast
+from urllib.parse import quote
 
 import anyio
 from fastapi import (
@@ -1095,7 +1096,10 @@ def get_upload_rawdir_path(
     upload_id: Annotated[str, Path(description='The unique id of the upload.')],
     path: Annotated[str, Path(description='The path within the upload raw files.')],
     pagination: Annotated[RawDirPagination, Depends(rawdir_pagination_parameters)],
-    user: Annotated[User, Depends(get_current_user([Scope.UPLOADS_READ]))],
+    user: Annotated[
+        User | None,
+        Depends(get_current_user([Scope.UPLOADS_READ, Scope.FILES_READ])),
+    ],
     include_entry_info: Annotated[
         bool,
         FastApiQuery(
@@ -1212,15 +1216,15 @@ def get_upload_rawdir_path(
 )
 def get_upload_raw(
     upload_id: Annotated[str, Path(description='The unique id of the upload.')],
-    user: Annotated[User, Depends(get_current_user([Scope.UPLOADS_READ]))],
+    user: Annotated[
+        User | None,
+        Depends(get_current_user([Scope.UPLOADS_READ, Scope.FILES_READ])),
+    ],
 ):
     """
-    NOMAD manages the raw files of published uploads as a .zip file. This endpoint
-    allows to download it. While the outcome is similar to using `/uploads/<upload_id>/raw/`
-    which creates a .zip file on the fly, this endpoint is more efficient
-    because it simply streams an already existing .zip file. On the other hand, this
-    endpoint is only available for published uploads and does not allow to selectively
-    filter the files.
+    Download the existing .zip archive of a published upload's raw files. This endpoint
+    returns the entire archive and requires the `uploads:read` and `files:read` scopes.
+    Use `/uploads/<upload_id>/raw/` to generate a .zip file on demand or filter its contents.
     """
 
     # Get upload
@@ -1300,7 +1304,10 @@ def get_upload_raw_path(
     upload_id: Annotated[str, Path(description='The unique id of the upload.')],
     path: Annotated[str, Path(description='The path within the upload raw files.')],
     files_params: Annotated[Files, Depends(files_parameters)],
-    user: Annotated[User, Depends(get_current_user([Scope.UPLOADS_READ]))],
+    user: Annotated[
+        User | None,
+        Depends(get_current_user([Scope.UPLOADS_READ, Scope.FILES_READ])),
+    ],
     request: Request,
     offset: Annotated[
         int | None,
@@ -1349,6 +1356,7 @@ def get_upload_raw_path(
     """
     For the upload specified by `upload_id`, gets the raw file or directory content located
     at the given `path`. The data is zipped if `compress = true`.
+    Downloads require the `uploads:read` and `files:read` scopes.
 
     It is possible to download both individual files and directories, but directories can
     only be downloaded if `compress = true`. When downloading a directory, it is also
@@ -1395,14 +1403,14 @@ def get_upload_raw_path(
                 redirect_url = gw.get_zip_url(
                     redirects.public_endpoint_url,
                     upload_id,
-                    path=path,
+                    path=quote(path),
                     query_params=str(request.query_params),
                 )
             else:
                 redirect_url = gw.get_file_url(
                     redirects.public_endpoint_url,
                     upload_id,
-                    path=path,
+                    path=quote(path),
                     query_params=str(request.query_params),
                 )
             return RedirectResponse(

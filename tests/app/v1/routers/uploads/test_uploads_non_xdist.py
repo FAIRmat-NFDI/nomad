@@ -26,7 +26,8 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 
 from nomad.config import config
-from nomad.config.models.config import NOMADFileSystem, NomadStorageGateway
+from nomad.config.models.common import OptionsGlob
+from nomad.config.models.config import NOMADFileSystem
 from nomad.files import PublicUploadFiles
 from nomad.processing import ProcessStatus
 from tests.app.v1.routers.common import (
@@ -1091,6 +1092,12 @@ def test_get_uploads(auth_headers, client, mongo_module, example_data, kwargs):
             id='published-file',
         ),
         pytest.param(
+            dict(user=None, upload_id='id_published'),
+            200,
+            {'test_content/subdir/test_entry_01/mainfile.json': 'method'},
+            id='anonymous-published-file',
+        ),
+        pytest.param(
             dict(user='user1', upload_id='id_unpublished'),
             400,
             None,
@@ -1133,6 +1140,36 @@ def test_get_upload_raw(
                 with zip_file.open(name, 'r') as f:
                     file_content = f.read()
                     assert content.encode() in file_content
+
+
+@pytest.mark.parametrize('exclude', [[], ['files:read']], ids=['open', 'restricted'])
+def test_anonymous_raw_scope(monkeypatch, client, example_data, auth_headers, exclude):
+    monkeypatch.setattr(
+        config.auth,
+        'unauthenticated_user_scopes',
+        OptionsGlob(include=['*:read'], exclude=exclude),
+    )
+
+    for path in (
+        'uploads/id_published',
+        'uploads/id_published/entries',
+    ):
+        assert_response(client.get(path), 200)
+
+    for path in (
+        'uploads/id_published/rawdir',
+        'uploads/id_published/raw',
+        'uploads/id_published/raw/?compress=true',
+        'uploads/id_published/raw/test_content/subdir/test_entry_01/1.aux',
+    ):
+        response = client.get(path)
+        assert_response(response, 401 if exclude else 200)
+        if exclude:
+            assert response.headers['www-authenticate'] == 'Bearer'
+            assert_response(
+                client.get(path, headers=auth_headers['user1']),
+                200,
+            )
 
 
 def _assert_presigned_gateway_redirect(
@@ -1318,8 +1355,9 @@ def test_get_upload_whole_zip_raw_files_does_not_enable_gateway_zip(
     assert '/files/zip/' not in response.headers['location']
 
 
+@pytest.mark.parametrize('username', [None, 'user1'])
 def test_get_upload_raw_compressed_root_redirects_to_gateway_zip(
-    monkeypatch, auth_headers, client, example_data, user1
+    monkeypatch, auth_headers, client, example_data, user1, username
 ):
     class RemoteFS:
         protocol = 's3'
@@ -1344,7 +1382,7 @@ def test_get_upload_raw_compressed_root_redirects_to_gateway_zip(
 
     response = client.get(
         'uploads/id_published/raw/?compress=true',
-        headers=auth_headers['user1'],
+        headers=auth_headers[username],
         follow_redirects=False,
     )
 
@@ -1352,7 +1390,7 @@ def test_get_upload_raw_compressed_root_redirects_to_gateway_zip(
     _assert_presigned_gateway_redirect(
         response.headers['location'],
         path_prefix='/files/zip/id_published',
-        user_id=user1.user_id,
+        user_id=user1.user_id if username else 'anonymous',
         query_params={'compress': 'true'},
     )
 
@@ -1384,8 +1422,9 @@ def test_get_upload_raw_compressed_root_redirects_to_s3(
     assert response.headers['location'].startswith('https://storage.example.test/')
 
 
+@pytest.mark.parametrize('username', [None, 'user1'])
 def test_get_upload_raw_file_redirects_to_gateway(
-    monkeypatch, auth_headers, client, example_data, user1
+    monkeypatch, auth_headers, client, example_data, user1, username
 ):
     class RemoteFS:
         protocol = 's3'
@@ -1407,7 +1446,7 @@ def test_get_upload_raw_file_redirects_to_gateway(
 
     response = client.get(
         'uploads/id_published/raw/1_1.aux?offset=100&length=200',
-        headers=auth_headers['user1'],
+        headers=auth_headers[username],
         follow_redirects=False,
     )
 
@@ -1415,7 +1454,7 @@ def test_get_upload_raw_file_redirects_to_gateway(
     _assert_presigned_gateway_redirect(
         response.headers['location'],
         path_prefix='/files/file/id_published/1_1.aux',
-        user_id=user1.user_id,
+        user_id=user1.user_id if username else 'anonymous',
         query_params={'offset': '100', 'length': '200'},
     )
 
@@ -1459,12 +1498,41 @@ def test_get_upload_raw_file_overwrites_client_user_id(
     ]
 
 
-def test_get_upload_whole_zip_anonymous_mints_sentinel(
-    monkeypatch, client, example_data
+@pytest.mark.parametrize(
+    'path, compress, user, redirect_path',
+    [
+        pytest.param('', True, None, None, id='root'),
+        pytest.param('%2E', True, None, None, id='dot'),
+        pytest.param('%2F', True, None, None, id='slash'),
+        pytest.param('1_1.aux', True, None, None, id='anonymous-compressed-file'),
+        pytest.param('1_1.aux', False, None, None, id='anonymous-file'),
+        pytest.param(
+            '%3Fsample',
+            True,
+            'user1',
+            '/files/zip/id_published/%3Fsample',
+            id='compressed-file',
+        ),
+        pytest.param(
+            '%3Fsample',
+            False,
+            'user1',
+            '/files/file/id_published/%3Fsample',
+            id='file',
+        ),
+    ],
+)
+def test_get_upload_raw_access_with_gateway(
+    monkeypatch, client, example_data, auth_headers, path, compress, user, redirect_path
 ):
     class RemoteFS:
         protocol = 's3'
 
+    monkeypatch.setattr(
+        config.auth,
+        'unauthenticated_user_scopes',
+        OptionsGlob(include=['*:read'], exclude=['files:read']),
+    )
     monkeypatch.setattr(config.fs.public_fs.redirects, 'enabled', True)
     monkeypatch.setattr(
         config.fs.public_fs.redirects,
@@ -1477,20 +1545,25 @@ def test_get_upload_whole_zip_anonymous_mints_sentinel(
     monkeypatch.setattr(
         config.fs.public_fs.redirects.nomad_storage_gateway, 'zip', True
     )
+    monkeypatch.setattr(
+        config.fs.public_fs.redirects.nomad_storage_gateway, 'raw_files', True
+    )
     monkeypatch.setattr(PublicUploadFiles, 'storage_fs', property(lambda _: RemoteFS()))
     monkeypatch.setattr(PublicUploadFiles, 'access', property(lambda _: 'public'))
 
     response = client.get(
-        'uploads/id_published/raw',
+        f'uploads/id_published/raw/{path}?compress={str(compress).lower()}',
+        headers=auth_headers[user],
         follow_redirects=False,
     )
 
-    assert response.status_code == 307
-    _assert_presigned_gateway_redirect(
-        response.headers['location'],
-        path_prefix='/files/zip/id_published',
-        user_id=NomadStorageGateway.ANONYMOUS_USER_ID,
-    )
+    if redirect_path is None:
+        assert_response(response, 401)
+        assert response.headers['www-authenticate'] == 'Bearer'
+        assert 'location' not in response.headers
+    else:
+        assert_response(response, 307)
+        assert urlparse(response.headers['location']).path == redirect_path
 
 
 def test_get_entry_raw_redirects_to_gateway(
@@ -1729,6 +1802,17 @@ def test_get_entry_archive_gateway_disabled_serves_json(
         ),
         pytest.param(
             dict(
+                user=None,
+                upload_id='id_published',
+                path='test_content/subdir/test_entry_01/mainfile.json',
+            ),
+            200,
+            'text/plain; charset=utf-8',
+            'method',
+            id='published-file-anonymous',
+        ),
+        pytest.param(
+            dict(
                 user='user1',
                 upload_id='id_published',
                 path='test_content/subdir/test_entry_01/mainfile.json',
@@ -1816,6 +1900,13 @@ def test_get_entry_archive_gateway_disabled_serves_json(
             'application/zip',
             ['test_content', 'test_content/subdir/test_entry_01/1.aux'],
             id='published-dir-compressed-root',
+        ),
+        pytest.param(
+            dict(user=None, upload_id='id_published', path='', compress=True),
+            200,
+            'application/zip',
+            ['test_content', 'test_content/subdir/test_entry_01/1.aux'],
+            id='published-dir-compressed-root-anonymous',
         ),
         # Test failures
         pytest.param(

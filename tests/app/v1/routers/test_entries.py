@@ -26,6 +26,8 @@ from urllib.parse import urlencode
 import pytest
 
 from nomad.app.v1.routers import entries as entries_router
+from nomad.config import config
+from nomad.config.models.common import OptionsGlob
 from nomad.metainfo.elasticsearch_extension import entry_type, schema_separator
 from nomad.utils.exampledata import ExampleData
 from tests.test_files import append_raw_files, example_mainfile_contents  # noqa: F401
@@ -1416,6 +1418,65 @@ def test_exact_entry_raw_endpoints_do_not_search(
     response = client.get(path)
 
     assert_response(response, 200)
+
+
+@pytest.mark.parametrize(
+    'include, exclude, raw_status, entry_status',
+    [
+        pytest.param(['*:read'], [], 200, 200, id='open'),
+        pytest.param(['*:read'], ['files:read'], 401, 200, id='no-files-scope'),
+        pytest.param(['files:read'], [], 401, 401, id='no-entry-scope'),
+    ],
+)
+def test_anonymous_entry_raw_scope(
+    monkeypatch,
+    client,
+    example_data,
+    auth_headers,
+    include,
+    exclude,
+    raw_status,
+    entry_status,
+):
+    monkeypatch.setattr(
+        config.auth,
+        'unauthenticated_user_scopes',
+        OptionsGlob(include=include, exclude=exclude),
+    )
+
+    for path in (
+        'entries',
+        'entries/id_01',
+        'entries/id_01/archive',
+        'entries/id_01/archive/download',
+    ):
+        assert_response(client.get(path), entry_status)
+
+    for method, path, params in (
+        ('GET', 'entries/rawdir', {'params': {'upload_id': 'id_published'}}),
+        (
+            'POST',
+            'entries/rawdir/query',
+            {'json': {'query': {'upload_id': 'id_published'}}},
+        ),
+        ('GET', 'entries/id_01/rawdir', {}),
+        ('GET', 'entries/raw', {'params': {'upload_id': 'id_published'}}),
+        (
+            'POST',
+            'entries/raw/query',
+            {'json': {'query': {'upload_id': 'id_published'}}},
+        ),
+        ('GET', 'entries/id_01/raw', {}),
+        ('GET', 'entries/id_01/raw/mainfile.json', {}),
+    ):
+        response = client.request(method, path, **params)
+        assert_response(response, raw_status)
+        if raw_status == 401:
+            assert response.headers['www-authenticate'] == 'Bearer'
+            assert_response(
+                client.request(method, path, headers=auth_headers['user1'], **params),
+                200,
+            )
 
 
 def test_exact_entry_raw_download_does_not_search(client, example_data, monkeypatch):

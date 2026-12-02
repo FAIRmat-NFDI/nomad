@@ -44,14 +44,22 @@ import { archiveAdaptorFactory } from './ArchiveBrowser'
 import NorthLaunchButton from '../north/NorthLaunchButton'
 import { useTools } from '../north/NorthPage'
 import { EntryButton } from '../nav/Routes'
+import { useKeycloak } from '@react-keycloak/web'
 import { useErrors } from '../errors'
+import FileSignIn from '../FileSignIn'
+import { canReadRawFiles } from '../rawFileAccess'
 import { apiBase } from '../../config'
 import { parseNomadUrl, refType, urlJoin, urlEncodePath, systemMetainfoUrl, createEntryUrl } from '../../utils'
 
 const FileBrowser = React.memo(({uploadUrl, rootTitle, highlightedItem = null}) => {
+  const { keycloak } = useKeycloak()
   const adaptor = useMemo(() => {
     return new RawDirectoryAdaptor(uploadUrl, rootTitle, highlightedItem)
   }, [uploadUrl, rootTitle, highlightedItem])
+
+  if (!canReadRawFiles(keycloak.authenticated)) {
+    return <FileSignIn message="Sign in to browse files." />
+  }
 
   return <Browser adaptor={adaptor} />
 })
@@ -388,6 +396,7 @@ function RawDirectoryContent({deploymentUrl, uploadId, path, title, highlightedI
                   <Download
                     component={IconButton} disabled={false} size="small"
                     tooltip="download this folder"
+                    rawFile
                     url={downloadUrl}
                   >
                     <DownloadIcon />
@@ -671,6 +680,7 @@ function RawFileContent({deploymentUrl, uploadId, path, data, editable}) {
               <Download
                 component={IconButton} disabled={false} size="small"
                 tooltip="download this file"
+                rawFile
                 url={downloadUrl}
               >
                 <DownloadIcon />

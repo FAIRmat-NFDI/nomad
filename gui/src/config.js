@@ -114,6 +114,8 @@ export const debug = window.nomadEnv.debug || false
 export const encyclopediaBase = window.nomadEnv.encyclopediaBase
 export const oasis = window.nomadEnv.oasis || false
 export const globalLoginRequired = window.nomadEnv.globalLoginRequired || false
+export const hasUnauthenticatedScope = (scope) => !globalLoginRequired &&
+  window.nomadEnv.unauthenticatedUserScopes?.includes(scope) === true
 export const appTokenMaxExpiresIn = window.nomadEnv.appTokenMaxExpiresIn || "2023-10-25"
 export const uploadMembersGroupSearchEnabled = window.nomadEnv.uploadMembersGroupSearchEnabled || false
 export const dataciteEnabled = window.nomadEnv.dataciteEnabled || false

@@ -23,10 +23,12 @@ import { useKeycloak } from '@react-keycloak/web'
 import { Tooltip, IconButton, Menu, MenuItem } from '@material-ui/core'
 import DownloadIcon from '@material-ui/icons/CloudDownload'
 import { useErrors } from '../errors'
+import { canReadRawFiles } from '../rawFileAccess'
 
 const EntryDownloadButton = React.memo(function EntryDownloadButton(props) {
   const {tooltip, disabled, buttonProps, dark, query} = props
   const { keycloak } = useKeycloak()
+  const rawNeedsLogin = !canReadRawFiles(keycloak.authenticated, 'entries:read')
   const { raiseError } = useErrors()
   const [anchorEl, setAnchorEl] = useState(null)
 
@@ -37,6 +39,15 @@ const EntryDownloadButton = React.memo(function EntryDownloadButton(props) {
 
   const handleSelect = async (urlSuffix) => {
     setAnchorEl(null)
+    if (urlSuffix === 'raw' && rawNeedsLogin) {
+      try {
+        await keycloak.login()
+      } catch {
+        raiseError(new Error('Could not start sign in. Please try again.'))
+      }
+      return
+    }
+
     const queryStringData = query
     const owner = query.visibility || 'visible'
     const url = `${apiBase}/v1/entries/${urlSuffix}?owner=${owner}&json_query=${JSON.stringify(queryStringData)}`
@@ -68,7 +79,9 @@ const EntryDownloadButton = React.memo(function EntryDownloadButton(props) {
       open={Boolean(anchorEl)}
       onClose={handleClose}
     >
-      <MenuItem onClick={() => handleSelect('raw')}>Raw uploaded files</MenuItem>
+      <MenuItem onClick={() => handleSelect('raw')}>
+        {rawNeedsLogin ? 'Sign in to download raw files' : 'Raw uploaded files'}
+      </MenuItem>
       <MenuItem onClick={() => handleSelect('archive/download')}>Processed data</MenuItem>
     </Menu>
   </React.Fragment>

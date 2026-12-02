@@ -74,6 +74,17 @@ class Scope(StrEnum):
     ENTRIES_READ = ('entries:read', 'Read entries.')
     ENTRIES_WRITE = ('entries:write', 'Create or update entries.')
 
+    # raw files
+    # Intended to mitigate abuse from high-volume unauthenticated file reading
+    # (e.g. by excluding `files:read` in `auth.unauthenticated_user_scopes`).
+    # Does not prevent all file read access: files or file listings may still be
+    # accessed via H5Grove (H5Web), NORTH (e.g. Jupyter), upload bundles/exports
+    # (controlled by `uploads:export`), and entry metadata / graph endpoints.
+    FILES_READ = (
+        'files:read',
+        'Read and download raw files and raw directory listings.',
+    )
+
     # graph
     GRAPH_READ = ('graph:read', 'Read graph API data.')
 

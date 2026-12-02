@@ -421,6 +421,12 @@ class Auth(ConfigBaseModel):
 
             For the complete list of scopes (resources/actions), refer to the
             `nomad.auth.scopes.Scope` Enum.
+
+            Note on `files:read`: excluding `files:read` prevents high-volume
+            unauthenticated reading of raw files and raw directory listings via the
+            `/uploads/.../raw*` and `/entries/.../raw*` endpoints, but does not prevent
+            all file access (e.g. H5Grove/H5Web, NORTH, upload export bundles, and
+            file listings exposed through entry metadata or the graph API).
         """,
     )
     unauthorized_user_scopes: OptionsGlob = Field(
@@ -437,6 +443,12 @@ class Auth(ConfigBaseModel):
 
             For the complete list of scopes (resources/actions), refer to the
             `nomad.auth.scopes.Scope` Enum.
+
+            Note on `files:read`: excluding `files:read` prevents high-volume
+            unauthenticated reading of raw files and raw directory listings via the
+            `/uploads/.../raw*` and `/entries/.../raw*` endpoints, but does not prevent
+            all file access (e.g. H5Grove/H5Web, NORTH, upload export bundles, and
+            file listings exposed through entry metadata or the graph API).
         """,
     )
 
