@@ -176,12 +176,17 @@ async def _resolve_user_with_scopes(
 
     # Anonymous users
     if user is None:
-        if not allow_anonymous or config.auth.require_authentication:
+        if (
+            not allow_anonymous
+            or config.auth.require_authentication
+            or not required_scopes.issubset(scopes)
+        ):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail='Authentication required.',
                 headers={'WWW-Authenticate': 'Bearer'},
             )
+        return None
 
     # Non-anonymous user
     else:
@@ -232,7 +237,7 @@ async def _resolve_user_with_scopes(
     if missing_scopes := required_scopes - resolved_scopes:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail=f'Missing scopes: {sorted(missing_scopes)}',
+            detail=f'Missing scopes: {sorted(map(str, missing_scopes))}',
         )
 
     return user

@@ -18,7 +18,10 @@
 import React, { useState, useRef, useCallback, useEffect, useLayoutEffect } from 'react'
 import PropTypes from 'prop-types'
 import { Typography, makeStyles, Button, Box } from '@material-ui/core'
+import { useKeycloak } from '@react-keycloak/web'
 import { useErrors } from '../errors'
+import FileSignIn from '../FileSignIn'
+import { canReadRawFiles, isFileAccessDenied } from '../rawFileAccess'
 import ReactJson from 'react-json-view'
 import { Document, Page, pdfjs } from 'react-pdf'
 import InfiniteScroll from 'react-infinite-scroller'
@@ -52,8 +55,8 @@ const viewerText = {
   maxSizePreview: 1e10, // Effectively infinite
   maxSizeAutoPreview: 1e10, // Effectively infinite
   width: 700,
-  render: ({ uploadId, path }) => {
-    return <FilePreviewText uploadId={uploadId} path={path} />
+  render: ({ uploadId, path, onAccessError }) => {
+    return <FilePreviewText uploadId={uploadId} path={path} onAccessError={onAccessError} />
   }
 }
 const viewerImg = {
@@ -89,12 +92,11 @@ const viewerPDF = {
   fileExtensions: ['pdf'],
   maxSizeAutoPreview: 10e6,
   width: 700,
-  render: ({ url, setFailedToPreview }) => {
+  render: ({ url, setFailedToPreview, onAccessError }) => {
     return <FilePreviewPdf
       file={{ url: url, withCredentials: true }}
-      error={(error) => {
-        console.log(error)
-        setFailedToPreview(true)
+      onLoadError={error => {
+        if (!onAccessError(error)) setFailedToPreview(true)
       }}
     />
   }
@@ -135,28 +137,35 @@ const viewerCif = {
 
 export const viewers = [viewerText, viewerImg, viewerJSON, viewerPDF, viewerHdfFive, viewerCif]
 
-const FilePreview = React.memo(({ uploadId, path, size }) => {
+function selectViewer(path, size) {
+  const fileExtension = path.split('.').pop().toLowerCase()
+  for (const viewer of viewers) {
+    if (viewer.fileExtensions.includes(fileExtension)) {
+      if (size < (viewerText.maxSizePreview || 50e6)) {
+        return { selectedViewer: viewer, autoPreview: size < viewer.maxSizeAutoPreview }
+      }
+    }
+  }
+  return { selectedViewer: viewerText, autoPreview: true }
+}
+
+const FilePreviewContent = React.memo(({ uploadId, path, size, isAuthenticated }) => {
   const classes = useFilePreviewStyles()
   const { api, user } = useApi()
   const { raiseError } = useErrors()
 
   // Determine viewer to use and if we should preview automatically, based on extension and size
-  const fileExtension = path.split('.').pop().toLowerCase()
-  let autoPreview = true
-  let selectedViewer = viewerText
-  for (const viewer of viewers) {
-    if (viewer.fileExtensions.includes(fileExtension)) {
-      if (size < (selectedViewer.maxSizePreview || 50e6)) {
-        selectedViewer = viewer
-        autoPreview = size < viewer.maxSizeAutoPreview
-        break
-      }
-    }
-  }
+  const { selectedViewer, autoPreview } = selectViewer(path, size)
 
   const [preview, setPreview] = useState(autoPreview)
   const [failedToPreview, setFailedToPreview] = useState(false)
   const [useFallbackViewer, setUseFallbackViewer] = useState(false)
+  const [accessDenied, setAccessDenied] = useState(false)
+  const onAccessError = useCallback(error => {
+    if (isAuthenticated || !isFileAccessDenied(error)) return false
+    setAccessDenied(true)
+    return true
+  }, [isAuthenticated])
 
   const data = useRef()
   const [dataLoaded, setDataLoaded] = useState(false)
@@ -177,11 +186,17 @@ const FilePreview = React.memo(({ uploadId, path, size }) => {
           setDataLoaded(true)
         })
         .catch(error => {
-          setFailedToPreview(true)
-          raiseError(error)
+          if (!onAccessError(error)) {
+            setFailedToPreview(true)
+            raiseError(error)
+          }
         })
     }
-  }, [preview, failedToPreview, selectedViewer, user, url, data, dataLoaded, setDataLoaded, api, raiseError])
+  }, [preview, failedToPreview, selectedViewer, user, url, data, dataLoaded, setDataLoaded, api, raiseError, onAccessError])
+
+  if (accessDenied) {
+    return <FileSignIn message="Sign in to view this file." />
+  }
 
   if (!preview) {
     return (
@@ -194,12 +209,12 @@ const FilePreview = React.memo(({ uploadId, path, size }) => {
   }
 
   let content
-  if (selectedViewer.requiresLoadedData && !dataLoaded) {
+  if (!failedToPreview && selectedViewer.requiresLoadedData && !dataLoaded) {
     // Not ready to invoke the viewer yet
     content = <Typography>Loading...</Typography>
   } else if (!failedToPreview) {
     try {
-      content = selectedViewer.render({ uploadId, path, url, data, setFailedToPreview, classes })
+      content = selectedViewer.render({ uploadId, path, url, data, setFailedToPreview, classes, onAccessError })
     } catch (error) {
       // TODO
     }
@@ -215,18 +230,34 @@ const FilePreview = React.memo(({ uploadId, path, size }) => {
     )
   } else {
     // Use the text viewer as last resort
-    content = viewerText.render({ uploadId, path, url, data, setFailedToPreview, classes })
+    content = viewerText.render({ uploadId, path, onAccessError })
   }
   return <Box marginBottom={1} flexGrow={1} width={`${selectedViewer.width || 500}px`} overflow="hidden">
     {content}
   </Box>
 })
+export default function FilePreview(props) {
+  const { keycloak } = useKeycloak()
+  const { selectedViewer } = selectViewer(props.path, props.size)
+  if (selectedViewer !== viewerHdfFive && !canReadRawFiles(keycloak.authenticated)) {
+    return <FileSignIn message="Sign in to view this file." />
+  }
+  return <FilePreviewContent
+    key={JSON.stringify([props.uploadId, props.path, keycloak.authenticated])}
+    {...props}
+    isAuthenticated={keycloak.authenticated}
+  />
+}
+
 FilePreview.propTypes = {
   uploadId: PropTypes.string.isRequired,
   path: PropTypes.string.isRequired,
   size: PropTypes.number.isRequired
 }
-export default FilePreview
+FilePreviewContent.propTypes = {
+  ...FilePreview.propTypes,
+  isAuthenticated: PropTypes.bool
+}
 
 const useFilePreviewTextStyles = makeStyles(theme => ({
   containerDiv: {
@@ -244,7 +275,7 @@ const useFilePreviewTextStyles = makeStyles(theme => ({
     minWidth: '100%'
   }
 }))
-function FilePreviewText({ uploadId, path }) {
+function FilePreviewText({ uploadId, path, onAccessError }) {
   const classes = useFilePreviewTextStyles()
   const { api } = useApi()
   const { raiseError } = useErrors()
@@ -289,12 +320,14 @@ function FilePreviewText({ uploadId, path }) {
         })
         .catch(error => {
           setLoadFailed(true)
-          setContents(old => (old || '') + '\n\nERROR - COULD NOT READ FILE!')
-          raiseError(error)
+          if (!onAccessError(error)) {
+            setContents(old => (old || '') + '\n\nERROR - COULD NOT READ FILE!')
+            raiseError(error)
+          }
         })
         .finally(() => { loading.current = false })
     }
-  }, [uploadId, encodedPath, loading, loadFailed, setLoadFailed, hasMore, setHasMore, setContents, api, raiseError, contents])
+  }, [uploadId, encodedPath, loading, loadFailed, setLoadFailed, hasMore, setHasMore, setContents, api, raiseError, contents, onAccessError])
 
   useEffect(() => {
     // Trigger loading the first chunk
@@ -323,7 +356,8 @@ function FilePreviewText({ uploadId, path }) {
 }
 FilePreviewText.propTypes = {
   uploadId: PropTypes.string.isRequired,
-  path: PropTypes.string.isRequired
+  path: PropTypes.string.isRequired,
+  onAccessError: PropTypes.func.isRequired
 }
 
 const useFilePreviewPdfStyles = makeStyles(theme => ({

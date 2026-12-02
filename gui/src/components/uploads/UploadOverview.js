@@ -46,6 +46,8 @@ import { SourceApiCall, SourceApiDialogButton } from '../buttons/SourceDialogBut
 import { combinePagination } from '../datatable/Datatable'
 import Download from '../entry/Download'
 import { useErrors } from '../errors'
+import FileSignIn from '../FileSignIn'
+import { canReadRawFiles, isFileAccessDenied } from '../rawFileAccess'
 import DialogLink from '../utils/DialogLink'
 import WithButton from '../utils/WithButton'
 import CreateEntry from './CreateEntry'
@@ -332,7 +334,10 @@ function UploadOverview(props) {
   const [openEmbargoConfirmDialog, setOpenEmbargoConfirmDialog] = useState(false)
   const [openTransferDialog, setOpenTransferDialog] = useState(false)
   const [readme, setReadme] = useState(null)
+  const [readmeAccessDenied, setReadmeAccessDenied] = useState(false)
   const [openEditMembersDialog, setOpenEditMembersDialog] = useState(false)
+  const isAuthenticated = api.keycloak.authenticated
+  const canReadReadme = canReadRawFiles(isAuthenticated)
 
   const handleIsVisibleForAll = useCallback((event) => {
     const action = event.target.checked ? 'add' : 'remove'
@@ -355,15 +360,27 @@ function UploadOverview(props) {
   useEffect(() => {
     if (uploading) return
     dataStore.breadcrumb.setUpload(upload?.upload_name || 'Upload')
+    setReadmeAccessDenied(false)
+    if (!canReadReadme) {
+      setReadme(null)
+      return
+    }
+    let active = true
     api.get(`/uploads/${uploadId}/raw/README.md`)
-      .then(setReadme)
+      .then(data => {
+        if (active) setReadme(data)
+      })
       .catch(error => {
+        if (!active) return
         setReadme(null)
-        if (error.name !== 'DoesNotExist') {
+        if (!isAuthenticated && isFileAccessDenied(error)) {
+          setReadmeAccessDenied(true)
+        } else if (error.name !== 'DoesNotExist') {
           raiseError(error)
         }
       })
-  }, [api, raiseError, uploadId, uploading, setReadme, dataStore.breadcrumb, upload?.upload_name])
+    return () => { active = false }
+  }, [api, raiseError, uploadId, uploading, dataStore.breadcrumb, upload?.upload_name, isAuthenticated, canReadReadme])
 
   const handleDropFiles = useCallback(files => {
     if (!files[0]?.name) {
@@ -462,9 +479,9 @@ function UploadOverview(props) {
     </Page>
   }
 
-  const isAuthenticated = api.keycloak.authenticated
   const isPublished = upload.published
   const isEmpty = upload.entries === 0
+  const readmeNeedsSignIn = !canReadReadme || readmeAccessDenied
 
   return (
     <Page limitedWidth>
@@ -496,6 +513,7 @@ function UploadOverview(props) {
             <EditMembersDialog open={openEditMembersDialog} setOpen={setOpenEditMembersDialog} />
             <Download
               component={IconButton} tooltip="Download files"
+              rawFile
               url={`uploads/${uploadId}/raw/?compress=true`}
               data-testid='upload-download-action'
             >
@@ -544,14 +562,16 @@ function UploadOverview(props) {
           </Box>
         </Grid>
       </Grid>
-      {readme && (
+      {(readme || readmeNeedsSignIn) && (
         <Box marginLeft={4} marginTop={2} marginBottom={0} marginRight={1}>
           <Accordion defaultExpanded>
             <AccordionSummary expandIcon={<ExpandMoreIcon />}>
               README.md
             </AccordionSummary>
             <AccordionDetails>
-              <Markdown>{readme}</Markdown>
+              {readmeNeedsSignIn
+                ? <FileSignIn message="Sign in to view the README." />
+                : <Markdown>{readme}</Markdown>}
             </AccordionDetails>
           </Accordion>
         </Box>

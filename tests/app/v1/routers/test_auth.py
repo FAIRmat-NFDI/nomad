@@ -512,8 +512,8 @@ async def test_get_current_user_assume_auth_for_username(
             False,
             True,
             None,
-            403,
-            'Missing scopes:',
+            401,
+            'Authentication required',
             id='unauthenticated-user-authentication-not-required-invalid-scope',
         ),
     ],
@@ -882,8 +882,8 @@ async def test_resolve_user_anonymous_uses_unauthenticated_scopes(
                 allow_anonymous=True,
             )
 
-        assert exc_info.value.status_code == 403
-        assert exc_info.value.detail == f'Missing scopes: {sorted(required_scopes)}'
+        assert exc_info.value.status_code == 401
+        assert exc_info.value.headers == {'WWW-Authenticate': 'Bearer'}
 
     else:
         user = await _resolve_user_with_scopes(
@@ -1090,6 +1090,39 @@ def test_create_pat_success(client, auth_headers, mongo_function):
 
     # Ensure token digest are dropped (only raw token)
     assert 'token_digest' not in data['pat']
+
+
+@pytest.mark.parametrize(
+    'resource_scope, path',
+    [
+        ('uploads:read', 'uploads/id_published/raw'),
+        ('entries:read', 'entries/id_01/raw'),
+    ],
+)
+@pytest.mark.parametrize('grant', ['resource', 'files', 'both'])
+def test_pat_raw_file_scope(
+    client, auth_headers, example_data, resource_scope, path, grant
+):
+    scopes = {
+        'resource': [resource_scope],
+        'files': ['files:read'],
+        'both': [resource_scope, 'files:read'],
+    }[grant]
+    response = client.post(
+        'auth/pats',
+        json={'metadata': {'name': 'Raw file scope test', 'scopes': scopes}},
+        headers=auth_headers['user1'],
+    )
+    assert response.status_code == 201
+    token = response.json()['raw_token']
+
+    response = client.get(path, headers={'Authorization': f'Bearer {token}'})
+    if grant == 'both':
+        assert response.status_code == 200
+    else:
+        missing_scope = 'files:read' if grant == 'resource' else resource_scope
+        assert response.status_code == 403
+        assert response.json()['detail'] == f'Missing scopes: [{missing_scope!r}]'
 
 
 def test_create_pat_invalid_lifespan(client, auth_headers, mongo_function):

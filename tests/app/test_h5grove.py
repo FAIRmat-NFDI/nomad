@@ -24,6 +24,7 @@ from fastapi.testclient import TestClient
 
 from nomad.app import h5grove_app
 from nomad.config import config
+from nomad.config.models.common import OptionsGlob
 from nomad.files import StagingUploadFiles
 from nomad.utils.exampledata import ExampleData
 from tests.app.v1.routers.common import assert_response
@@ -185,10 +186,15 @@ def test_h5grove_raw_special_characters(
     assert response.content == b'"test"'
 
 
-def test_h5grove_auth(client, example_data):
+def test_h5grove_auth(client, example_data, monkeypatch):
     """
     Tests that the h5grove endpoint is correctly protected based on upload publication status.
     """
+    monkeypatch.setattr(
+        config.auth,
+        'unauthenticated_user_scopes',
+        OptionsGlob(include=['*:read'], exclude=['files:read']),
+    )
     upload_id = 'id_unpublished'
     entry_id = 'id_unpublished_1'
     url = f'/h5grove/?upload_id={upload_id}&file={entry_id}&path=/&source=archive'
@@ -204,6 +210,16 @@ def test_h5grove_auth(client, example_data):
 
     response = client.get(url)
     assert_response(response, 200)
+
+
+def test_h5grove_raw_allowed_without_files_scope(client, h5grove_raw_data, monkeypatch):
+    monkeypatch.setattr(
+        config.auth,
+        'unauthenticated_user_scopes',
+        OptionsGlob(include=['*:read'], exclude=['files:read']),
+    )
+    url = '/h5grove/data?file=test.h5&path=/entry&upload_id=h5_published&source=raw'
+    assert_response(client.get(url), 200)
 
 
 def test_h5grove_trailing_slash_does_not_redirect(

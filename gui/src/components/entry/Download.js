@@ -22,6 +22,7 @@ import { refreshBrowserAuth } from '../api'
 import { useKeycloak } from '@react-keycloak/web'
 import { makeStyles, Tooltip } from '@material-ui/core'
 import { useErrors } from '../errors'
+import { canReadRawFiles } from '../rawFileAccess'
 
 const useStyles = makeStyles(theme => ({
   root: {}
@@ -31,9 +32,19 @@ export const Download = React.memo(function Download(props) {
   const classes = useStyles(props)
   const { keycloak } = useKeycloak()
   const { raiseError } = useErrors()
-  const {url, component, children, disabled, color, size, tooltip} = props
+  const {url, component, children, disabled, color, size, tooltip, rawFile} = props
+  const needsLogin = rawFile && !canReadRawFiles(keycloak.authenticated)
+  const label = needsLogin ? 'Sign in to download' : tooltip
 
   const handleClick = async () => {
+    if (needsLogin) {
+      try {
+        await keycloak.login()
+      } catch (error) {
+        raiseError(new Error('Could not start sign in. Please try again.'))
+      }
+      return
+    }
     try {
       await refreshBrowserAuth(keycloak)
       window.location.assign(`${apiBase}/v1/${url}`)
@@ -49,14 +60,15 @@ export const Download = React.memo(function Download(props) {
       className={classes.root}
       disabled={disabled} color={color} size={size}
       onClick={handleClick}
+      aria-label={label}
       data-testid={props['data-testid']}
     >
       {children}
     </Component>
   )
 
-  if (tooltip && !disabled) {
-    return <Tooltip title={tooltip}>{button}</Tooltip>
+  if (label && !disabled) {
+    return <Tooltip title={label}>{button}</Tooltip>
   } else {
     return button
   }
@@ -69,6 +81,7 @@ Download.propTypes = {
     PropTypes.node
   ]).isRequired,
   disabled: PropTypes.bool,
+  rawFile: PropTypes.bool,
   tooltip: PropTypes.string,
   color: PropTypes.string,
   size: PropTypes.string,

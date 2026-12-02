@@ -1263,7 +1263,7 @@ def post_entries_rawdir_query(
     data: EntriesRawDir,
     user: Annotated[
         User,
-        Depends(get_current_user([Scope.ENTRIES_READ])),
+        Depends(get_current_user([Scope.ENTRIES_READ, Scope.FILES_READ])),
     ],
 ):
     return _answer_entries_rawdir_request(
@@ -1292,7 +1292,7 @@ def get_entries_rawdir(
     pagination: Annotated[MetadataPagination, Depends(metadata_pagination_parameters)],
     user: Annotated[
         User,
-        Depends(get_current_user([Scope.ENTRIES_READ])),
+        Depends(get_current_user([Scope.ENTRIES_READ, Scope.FILES_READ])),
     ],
 ):
     res = _answer_entries_rawdir_request(
@@ -1338,7 +1338,7 @@ def post_entries_raw_query(
     data: EntriesRaw,
     user: Annotated[
         User,
-        Depends(get_current_user([Scope.ENTRIES_READ])),
+        Depends(get_current_user([Scope.ENTRIES_READ, Scope.FILES_READ])),
     ],
 ):
     return _answer_entries_raw_request(
@@ -1362,7 +1362,7 @@ def get_entries_raw(
     files: Annotated[Files, Depends(files_parameters)],
     user: Annotated[
         User,
-        Depends(get_current_user([Scope.ENTRIES_READ])),
+        Depends(get_current_user([Scope.ENTRIES_READ, Scope.FILES_READ])),
     ],
 ):
     return _answer_entries_raw_request(
@@ -1922,7 +1922,7 @@ def get_entry_rawdir(
     ],
     user: Annotated[
         User,
-        Depends(get_current_user([Scope.ENTRIES_READ])),
+        Depends(get_current_user([Scope.ENTRIES_READ, Scope.FILES_READ])),
     ],
 ):
     """
@@ -1966,7 +1966,7 @@ def get_entry_raw(
     files: Annotated[Files, Depends(files_parameters)],
     user: Annotated[
         User,
-        Depends(get_current_user([Scope.ENTRIES_READ])),
+        Depends(get_current_user([Scope.ENTRIES_READ, Scope.FILES_READ])),
     ],
 ):
     """
@@ -2046,7 +2046,7 @@ def get_entry_raw(
 def get_entry_raw_file(
     user: Annotated[
         User,
-        Depends(get_current_user([Scope.ENTRIES_READ])),
+        Depends(get_current_user([Scope.ENTRIES_READ, Scope.FILES_READ])),
     ],
     entry_id: Annotated[
         str,

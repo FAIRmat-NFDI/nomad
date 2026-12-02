@@ -22,8 +22,11 @@ import { Box, Chip, CircularProgress, Collapse, IconButton, makeStyles, Paper, T
 import ExpandMoreIcon from '@material-ui/icons/ExpandMore'
 import ChevronRightIcon from '@material-ui/icons/ChevronRight'
 import NavigateIcon from '@material-ui/icons/ArrowForward'
+import { useKeycloak } from '@react-keycloak/web'
 import { useApi } from '../api'
 import { useErrors } from '../errors'
+import FileSignIn from '../FileSignIn'
+import { canReadRawFiles, isFileAccessDenied } from '../rawFileAccess'
 import FilePreview from './FilePreview'
 import { EntryButton } from '../nav/Routes'
 
@@ -152,10 +155,14 @@ const useStyles = makeStyles(theme => ({
 export default function FilesBrower({uploadId, disabled}) {
   const classes = useStyles()
   const {api} = useApi()
+  const {keycloak} = useKeycloak()
   const errors = useErrors()
   const [renderCounter, setRenderCounter] = useState(-1)
   const [previewPath, setPreviewPath] = useState(null)
+  const [accessDenied, setAccessDenied] = useState(false)
   const allData = useRef({})
+  const isAuthenticated = keycloak.authenticated
+  const canBrowse = canReadRawFiles(isAuthenticated)
 
   const fetchData = useMemo(() => (path, open) => {
     async function fetchData() {
@@ -176,16 +183,23 @@ export default function FilesBrower({uploadId, disabled}) {
         })
       setRenderCounter(renderCounter => renderCounter + 1)
     }
-    if (!disabled) {
-      fetchData().catch(errors.raiseError)
+    if (!disabled && canBrowse) {
+      fetchData().catch(error => {
+        if (!isAuthenticated && isFileAccessDenied(error)) {
+          setAccessDenied(true)
+        } else {
+          errors.raiseError(error)
+        }
+      })
     }
-  }, [uploadId, api, errors, setRenderCounter, disabled])
+  }, [uploadId, api, errors, setRenderCounter, disabled, canBrowse, isAuthenticated])
 
   useEffect(() => {
-    if (!disabled) {
+    setAccessDenied(false)
+    if (!disabled && canBrowse) {
       fetchData('')
     }
-  }, [fetchData, disabled])
+  }, [fetchData, disabled, canBrowse])
 
   const handleToggle = (path) => {
     const folderData = allData.current[path]
@@ -227,6 +241,12 @@ export default function FilesBrower({uploadId, disabled}) {
   }
 
   const root = allData.current['']
+
+  if (!canBrowse || accessDenied) {
+    return <Paper className={classes.root} elevation={disabled ? 0 : undefined}>
+      <FileSignIn message="Sign in to browse files." />
+    </Paper>
+  }
 
   return <Paper className={classes.root} elevation={disabled ? 0 : undefined}>
     {disabled && <div className={classes.disabled} />}

@@ -141,8 +141,9 @@ def test_anonymous_allowed(client, monkeypatch):
     )
 
     response = client.get('/api/v1/apps/entry-points')
-    assert response.status_code == 403
-    assert 'Missing scopes' in response.json()['detail']
+    assert response.status_code == 401
+    assert response.headers['www-authenticate'] == 'Bearer'
+    assert response.json()['detail'] == 'Authentication required.'
 
 
 def test_anonymous_not_allowed(client, monkeypatch):
