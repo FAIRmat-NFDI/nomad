@@ -25,10 +25,12 @@ from nomad.datamodel.data import User
 from nomad.datamodel.datamodel import Dataset
 
 from .client import DataCiteClient
+from .domain import validate_project_title
 from .models import (
     Affiliation,
     AlternateIdentifier,
     Creator,
+    Description,
     DoiRequestAttributes,
     Publisher,
     Title,
@@ -135,6 +137,7 @@ def create_attributes_from_dataset(dataset: Dataset) -> DoiRequestAttributes:
 
 
 def create_attributes_from_upload(upload: 'Upload') -> DoiRequestAttributes:
+    validate_project_title(upload.upload_name)
     attributes = generate_base_attributes()
     attributes.titles = [Title(title=upload.upload_name)]
     attributes.creators = [convert_user_id_to_creator(upload.main_author)]
@@ -142,6 +145,10 @@ def create_attributes_from_upload(upload: 'Upload') -> DoiRequestAttributes:
     attributes.alternateIdentifiers = [
         convert_id_alternate_identifier(upload.upload_id)
     ]
+    if upload.description and upload.description.strip():
+        attributes.descriptions = [
+            Description(description=upload.description, descriptionType='Other')
+        ]
 
     return attributes
 

@@ -520,6 +520,7 @@ def create_upload(elastic_function, raw_files_function, mongo_function, user1):
 
     default_upload = dict(
         upload_id='upload_id',
+        upload_name='Project title',
     )
 
     default_entry = dict(
@@ -612,6 +613,30 @@ def test_assign_doi_upload(
         'publisherIdentifierScheme': datacite_publisher['publisher_identifier_scheme'],
         'schemeUri': datacite_publisher['scheme_uri'],
     }
+
+
+@pytest.mark.parametrize('title', [None, '', '   ', '\t\n'])
+def test_assign_doi_upload_requires_title(
+    datacite_mock: DataciteMock,
+    auth_headers,
+    client,
+    create_upload,
+    title,
+):
+    """Return an actionable client error without creating or saving a DOI."""
+    create_upload(upload={'publish_time': now(), 'upload_name': title})
+
+    response = client.post(
+        'uploads/upload_id/action/assign-doi', headers=auth_headers['user1']
+    )
+
+    assert_response(response, 400)
+    assert response.json()['detail'] == (
+        'A project title is required to assign a DOI. '
+        'Please give the project a title and try again.'
+    )
+    assert datacite_mock.payloads == []
+    assert Upload.get('upload_id').doi is None
 
 
 def test_assign_doi_upload_datacite_error(

@@ -27,6 +27,7 @@ from mongoengine.errors import MongoEngineException
 from nomad.app.v1.models.models import MetadataPagination, Owner
 from nomad.app.v1.routers.entries import perform_search
 from nomad.datacite import DataCiteException, create_doi_for_upload, publish_doi
+from nomad.datacite.domain import ProjectTitleRequiredError
 from nomad.mongo.doi import EmbeddedDOI
 from nomad.processing.base import ProcessFailure
 from nomad.search import QueryValidationError, search_iterator
@@ -565,6 +566,7 @@ def assign_doi(
     - The DataCite service must be enabled on this deployment.
     - The upload must be published.
     - The upload must contain at least one entry.
+    - The project must have a nonblank title.
     - The user must be the main author of the upload.
     """
 
@@ -590,6 +592,8 @@ def assign_doi(
 
     try:
         doi_id = create_doi_for_upload(upload)
+    except ProjectTitleRequiredError as exc:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     except DataCiteException:
         raise _create_exception(*_datacite_draft_failed)
 

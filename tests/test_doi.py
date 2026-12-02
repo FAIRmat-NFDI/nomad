@@ -196,6 +196,7 @@ def captured_doi_attributes(monkeypatch, datacite_publisher):
 def test_create_doi_for_upload_targets_project_page(
     captured_doi_attributes, monkeypatch, api_base_path
 ):
+    """Send the project landing page when assigning a DOI."""
     from types import SimpleNamespace
 
     from nomad.datacite import create_doi_for_upload
@@ -205,6 +206,7 @@ def test_create_doi_for_upload_targets_project_page(
         doi=None,
         upload_id='upload_id',
         upload_name='the_title',
+        description=None,
         main_author='main_author',
         upload_create_time=datetime.datetime(2026, 1, 1),
         publish_time=datetime.datetime(2027, 1, 1),
@@ -216,10 +218,58 @@ def test_create_doi_for_upload_targets_project_page(
     assert attributes.doi == doi
     assert attributes.url == 'https://nomad.example.org/projects/upload_id'
     assert attributes.publicationYear == 2027
+    assert attributes.titles[0].title == 'the_title'
 
     (alternate_identifier,) = attributes.alternateIdentifiers
     assert alternate_identifier.alternateIdentifier == upload.upload_id
     assert alternate_identifier.alternateIdentifierType == 'InternalID'
+
+
+@pytest.mark.parametrize(
+    'description', [None, '', ' \t\n', 'Project description', 'Résumé\n\n**Details**']
+)
+def test_create_doi_for_upload_description(captured_doi_attributes, description):
+    """Send nonblank descriptions as Other and omit missing or blank descriptions."""
+    from types import SimpleNamespace
+
+    from nomad.datacite import create_doi_for_upload
+
+    upload = SimpleNamespace(
+        doi=None,
+        upload_id='upload_id',
+        upload_name='the_title',
+        description=description,
+        main_author='main_author',
+        publish_time=datetime.datetime(2027, 1, 1),
+    )
+
+    create_doi_for_upload(upload)
+
+    (attributes,) = captured_doi_attributes
+    metadata = attributes.model_dump(exclude_none=True)
+    if description and description.strip():
+        assert metadata['descriptions'] == [
+            {'description': description, 'descriptionType': 'Other'}
+        ]
+    else:
+        assert 'descriptions' not in metadata
+
+
+@pytest.mark.parametrize('title', [None, '', '   ', '\t\n'])
+def test_create_doi_for_upload_requires_title(captured_doi_attributes, title):
+    """Reject untitled projects before sending any metadata to DataCite."""
+    from types import SimpleNamespace
+
+    from nomad.datacite import create_doi_for_upload
+    from nomad.datacite.domain import ProjectTitleRequiredError
+
+    upload = SimpleNamespace(doi=None, upload_name=title)
+
+    with pytest.raises(ProjectTitleRequiredError, match='give the project a title'):
+        create_doi_for_upload(upload)
+
+    assert captured_doi_attributes == []
+    assert upload.doi is None
 
 
 @pytest.mark.parametrize(
