@@ -102,9 +102,6 @@ RUN yarn run build
 
 FROM dev_python AS dev_package
 
-# Files required for artifact generation/testing
-COPY ops/docker-compose ./ops/docker-compose
-
 COPY nomad ./nomad
 COPY scripts ./scripts
 COPY .coveragerc \

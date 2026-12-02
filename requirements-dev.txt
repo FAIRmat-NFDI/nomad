@@ -179,7 +179,6 @@ pytest-split==0.11.0      # via nomad-lab (pyproject.toml)
 pytest-xdist==3.8.0       # via nomad-lab (pyproject.toml)
 python-dateutil==2.9.0.post0  # via aiobotocore, botocore, elasticsearch, jupyterhub, matplotlib, pandas, pendulum, rfc3161ng, -r requirements.txt
 python-dotenv==1.2.3      # via pydantic-settings, uvicorn, -r requirements.txt
-python-gitlab==8.5.0      # via nomad-lab (pyproject.toml)
 python-json-logger==4.2.0  # via jupyter-telemetry, -r requirements.txt
 python-keycloak==7.1.1    # via -r requirements.txt, nomad-lab (pyproject.toml)
 python-logstash==0.4.8    # via -r requirements.txt, nomad-lab (pyproject.toml)
@@ -191,8 +190,8 @@ pywin32==312 ; sys_platform == 'win32'  # via docker, -r requirements.txt
 pyyaml==6.0.3             # via uvicorn, -r requirements.txt, nomad-lab (pyproject.toml)
 rdflib==5.0.0             # via -r requirements.txt, nomad-lab (pyproject.toml)
 referencing==0.37.0       # via jsonschema, jsonschema-specifications, -r requirements.txt
-requests==2.34.2          # via cachecontrol, docker, jupyterhub, molid, oauthenticator, opentelemetry-exporter-otlp-proto-http, optimade, pip-audit, pymatgen-core, python-gitlab, python-keycloak, requests-toolbelt, rfc3161ng, -r requirements.txt, nomad-lab (pyproject.toml)
-requests-toolbelt==1.0.0  # via python-gitlab, python-keycloak, -r requirements.txt
+requests==2.34.2          # via cachecontrol, docker, jupyterhub, molid, oauthenticator, opentelemetry-exporter-otlp-proto-http, optimade, pip-audit, pymatgen-core, python-keycloak, requests-toolbelt, rfc3161ng, -r requirements.txt, nomad-lab (pyproject.toml)
+requests-toolbelt==1.0.0  # via python-keycloak, -r requirements.txt
 rfc3161ng==2.1.3          # via -r requirements.txt, nomad-lab (pyproject.toml)
 rich==15.0.0              # via pip-audit
 rpds-py==2026.6.3         # via jsonschema, referencing, -r requirements.txt

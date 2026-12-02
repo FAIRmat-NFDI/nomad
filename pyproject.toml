@@ -109,8 +109,6 @@ dev = [
   "pytest-split",
   "pytest-xdist",
   "pytest",
-  # TODO: Move to an ops-only install; only the container registry cleanup script uses it.
-  "python-gitlab",
   "ruff>=0.16.0",
 ]
 
@@ -119,7 +117,7 @@ dev = [
 nomad = "nomad.cli:run_cli"
 
 [tool.ruff]
-include = ["nomad/**/*.py", "tests/**/*.py", "examples/**/*.py", "ops/**/*.py"]
+include = ["nomad/**/*.py", "tests/**/*.py", "examples/**/*.py"]
 
 line-length = 88
 indent-width = 4
