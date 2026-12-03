@@ -2,6 +2,7 @@ prune *
 exclude *
 
 recursive-include nomad *.py *.json *.j2 *.md *.txt nomad_plugin.yaml
+include nomad/py.typed
 include pyproject.toml setup.py AUTHORS LICENSE README.md README.parsers.md requirements.txt requirements-dev.txt nomad/config/defaults.yaml
 
 graft nomad/app/static
