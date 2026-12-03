@@ -1,15 +1,18 @@
 ## 2.0.2 (2026-12-03)
 
-### Fixed (4 changes)
+### Fixed (11 changes)
 
-- [Fixed issue in resetting projects and with deletion failures leaving projects in a stuck state.](https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR/-/commit/850514df2b73afb1d6ab23fd49738bb9a8dc780b)
-- [Fix folder and file opening in NORTH](https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR/-/commit/50a772eea2f2739ff6c4b438a655338b02a017d3)
-- [Fixed issue in interpreting a zero in a range query as a missing value.](https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR/-/commit/28d333a4642f8e934859783a3312a2ae8439193a)
-- [Fixed issue with wrong number of successful entries returned.](https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR/-/commit/cc24e3f73b805bb73b8476854126e87eb466d22d)
-
-### Changed (1 change)
-
-- [Fixed issue with search quantities used by box plot widget not returned as part of an app response.](https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR/-/commit/ad8f5865f91ac6c0fd01524b9b55563e51f20e7c)
+- [Fixing issue with project processing getting stuck on deletion](https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR/-/commit/138c33d34c2ad20d881bc891ed30184cc172a096) ([merge request](https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR/-/merge_requests/3336))
+- [Fix issue with API cache being shared by deployments](https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR/-/commit/201e0f4c4dfb50defd0d5e73b310c7fec92a786c) ([merge request](https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR/-/merge_requests/3326))
+- [Fix folder and file opening in NORTH](https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR/-/commit/94966e2205244c40473a515e787364490643f794) ([merge request](https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR/-/merge_requests/3337))
+- [Fix issue with boxplot quantities not being loaded](https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR/-/commit/bca1370f50ff9acba13188c3cbd09905e73389b9) ([merge request](https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR/-/merge_requests/3333))
+- [Fix ElnBaseSection name normalization](https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR/-/commit/30a8d60226f1458fa1369163f22721b6c7f0936a) ([merge request](https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR/-/merge_requests/3334))
+- [Fixed issue in interpreting a zero in a range query as a missing value](https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR/-/commit/174185ca5550fed573769675ac6a27ef3398f3cf) ([merge request](https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR/-/merge_requests/3320))
+- [Fix basesections-v1 normalized fields not saved by new GUI](https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR/-/commit/f7bdbca268648acd6afab007334ecf53738bc038) ([merge request](https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR/-/merge_requests/3265))
+- [Fix issue with process status not being updated](https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR/-/commit/b96ff75490799a19531e1c19d95b07d0346340b6) ([merge request](https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR/-/merge_requests/3309))
+- [Fix stale entry metadata](https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR/-/commit/42e7728f5a9b386a6458709c16f04481b32f6211) ([merge request](https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR/-/merge_requests/3302))
+- [Fix query string parsing](https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR/-/commit/963dd68ca8a56c9956ace4a254e0d5cc869db931) ([merge request](https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR/-/merge_requests/3300))
+- [Fix geometry optimization layout request](https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR/-/commit/0e431f34d610f5daf378e4b2f0d931556c3664ea) ([merge request](https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR/-/merge_requests/3293))
 
 ## 2.0.1 (2026-11-06)
 
