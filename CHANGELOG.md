@@ -1,3 +1,16 @@
+## 2.0.2 (2026-12-03)
+
+### Fixed (4 changes)
+
+- [Fixed issue in resetting projects and with deletion failures leaving projects in a stuck state.](https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR/-/commit/850514df2b73afb1d6ab23fd49738bb9a8dc780b)
+- [Fix folder and file opening in NORTH](https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR/-/commit/50a772eea2f2739ff6c4b438a655338b02a017d3)
+- [Fixed issue in interpreting a zero in a range query as a missing value.](https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR/-/commit/28d333a4642f8e934859783a3312a2ae8439193a)
+- [Fixed issue with wrong number of successful entries returned.](https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR/-/commit/cc24e3f73b805bb73b8476854126e87eb466d22d)
+
+### Changed (1 change)
+
+- [Fixed issue with search quantities used by box plot widget not returned as part of an app response.](https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR/-/commit/ad8f5865f91ac6c0fd01524b9b55563e51f20e7c)
+
 ## 2.0.1 (2026-11-06)
 
 ### Fixed (5 changes)
