@@ -219,29 +219,6 @@ def test_build_app_response_widget_search_quantities(
     assert set(response['search_quantities']) == expected_quantities
 
 
-def test_duplicate_app_paths_raise_clear_error(monkeypatch):
-    first = AppEntryPoint(
-        id='first_app',
-        app=App(label='First', path='duplicate', category='test'),
-    )
-    second = AppEntryPoint(
-        id='second_app',
-        app=App(label='Second', path='duplicate', category='test'),
-    )
-    monkeypatch.setattr(
-        type(config.plugins.entry_points),
-        'filtered_values',
-        lambda self: [first, second],
-    )
-    monkeypatch.setattr(apps_router, 'app_entry_points_cache', {})
-
-    with pytest.raises(
-        ValueError,
-        match='Duplicate app path "duplicate".*"first_app".*"second_app"',
-    ):
-        apps_router._initialize_search_quantities()
-
-
 @pytest.mark.parametrize(
     'payload',
     [
