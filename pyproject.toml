@@ -40,7 +40,6 @@ dependencies = [
   "pint>=0.23",
   "plotly<6", # version 6.0.0 not fully compatible with our GUI
   "pydantic>=2",
-  "pyinstrument", # for endpoint profiling
   "pymatgen>=2025.10.7",
   "python-keycloak>=5.0",
   "python-magic-bin;sys_platform=='win32'",
