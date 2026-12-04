@@ -39,6 +39,7 @@ if TYPE_CHECKING:
     from fsspec import AbstractFileSystem
 
 import httpx2
+from pydantic import HttpUrl, ValidationError
 
 
 def get_package_path(package_name: str) -> str:
@@ -229,9 +230,22 @@ def is_email(value: str) -> bool:
     return bool(_EMAIL_RE.fullmatch(value))
 
 
-def is_url(path) -> bool:
-    """Utility function for determining whether a filepath represents a URL."""
-    return path.startswith('http://') or path.startswith('https://')
+def is_url(path: object) -> bool:
+    """Return whether the value is an HTTP(S) URL without raw whitespace.
+
+    This checks syntax only; it does not normalize the input or check reachability.
+    """
+    if (
+        not isinstance(path, str)
+        or not path.lower().startswith(('http://', 'https://'))
+        or any(char.isspace() for char in path)
+    ):
+        return False
+    try:
+        HttpUrl(path)
+    except ValidationError:
+        return False
+    return True
 
 
 def is_safe_basename(basename: str) -> bool:

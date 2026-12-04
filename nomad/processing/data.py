@@ -44,7 +44,6 @@ from typing import Any, Union, cast
 
 import requests
 import rfc3161ng
-import validators
 from fastapi.exceptions import RequestValidationError
 from mongoengine import (
     BooleanField,
@@ -75,7 +74,7 @@ from nomad.app.v1.models import (
     restrict_query_to_upload,
 )
 from nomad.archive import to_json
-from nomad.common import is_safe_relative_path
+from nomad.common import is_safe_relative_path, is_url
 from nomad.config import config
 from nomad.config.models.config import Reprocess
 from nomad.config.models.plugins import ExampleUploadEntryPoint
@@ -699,7 +698,8 @@ class MetadataEditRequestHandler:
             if definition.name == 'embargo_length':
                 assert 0 <= value <= 36, 'Value should be between 0 and 36'
             elif definition.name == 'references':
-                assert validators.url(value), 'Please enter a valid URL ...'
+                if not is_url(value):
+                    raise ValueError('Please enter a valid URL ...')
             elif definition.name == 'coauthor_groups':
                 assert value != 'all', (
                     "Special group 'all' is invalid for field coauthor_groups."

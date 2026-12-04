@@ -23,6 +23,7 @@ from nomad.common import (
     is_email,
     is_safe_path,
     is_safe_relative_path,
+    is_url,
     parse_timedelta,
 )
 
@@ -48,6 +49,24 @@ from nomad.common import (
 )
 def test_is_email(value, result):
     assert is_email(value) is result
+
+
+@pytest.mark.parametrize(
+    ('value', 'expected'),
+    [
+        ('https://example.org/a%20b', True),
+        ('HTTP://localhost:8000', True),
+        ('https://example.org/a b', False),
+        ('https://', False),
+        ('https://example.org:99999', False),
+        ('https:example.org', False),
+        ('ftp://example.org/file', False),
+        ('relative/file', False),
+        (None, False),
+    ],
+)
+def test_is_url(value, expected):
+    assert is_url(value) is expected
 
 
 @pytest.mark.parametrize(
