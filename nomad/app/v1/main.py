@@ -20,10 +20,7 @@ import traceback
 
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse, ORJSONResponse, RedirectResponse
-from pyinstrument import Profiler
 from starlette.middleware import Middleware
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.responses import HTMLResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from nomad import utils
@@ -63,16 +60,6 @@ class LoggingMiddleware:
             await self.app(scope, receive, send)
 
 
-async def profile_request(request: Request, call_next):
-    if not request.query_params.get('__profile__', False):
-        return await call_next(request)
-
-    with Profiler(async_mode='strict') as profiler:
-        await call_next(request)
-
-    return HTMLResponse(profiler.output_html())
-
-
 app = FastAPI(
     root_path=root_path,
     openapi_url='/openapi.json',
@@ -88,10 +75,7 @@ app = FastAPI(
     """
     ),
     default_response_class=ORJSONResponse,
-    middleware=[
-        Middleware(LoggingMiddleware),
-        Middleware(BaseHTTPMiddleware, dispatch=profile_request),
-    ],
+    middleware=[Middleware(LoggingMiddleware)],
 )
 
 

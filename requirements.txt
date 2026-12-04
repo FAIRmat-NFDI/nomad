@@ -139,7 +139,6 @@ pycparser==3.0 ; implementation_name != 'PyPy' and platform_python_implementatio
 pydantic==2.13.4          # via beanie, fastapi, h5grove, lazy-model, molid, optimade, pydantic-settings, nomad-lab (pyproject.toml)
 pydantic-core==2.46.4     # via pydantic
 pydantic-settings==2.15.0  # via h5grove, molid, optimade
-pyinstrument==5.1.3       # via nomad-lab (pyproject.toml)
 pyjwt==2.15.1             # via oauthenticator, nomad-lab (pyproject.toml)
 pymatgen==2026.5.4        # via nomad-lab (pyproject.toml)
 pymatgen-core==2026.8.13  # via pymatgen

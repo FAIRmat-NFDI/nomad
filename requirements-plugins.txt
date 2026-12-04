@@ -167,7 +167,6 @@ pydantic==2.13.4          # via beanie, fastapi, h5grove, lazy-model, molid, nom
 pydantic-core==2.46.4     # via pydantic, -c requirements-dev.txt
 pydantic-settings==2.15.0  # via h5grove, molid, optimade, -c requirements-dev.txt
 pyedr==0.8.0              # via panedr
-pyinstrument==5.1.3       # via nomad-lab, -c requirements-dev.txt
 pyjwt==2.15.1             # via nomad-lab, oauthenticator, -c requirements-dev.txt
 pymatgen==2026.5.4        # via asr, nomad-lab, -c requirements-dev.txt
 pymatgen-core==2026.8.13  # via pymatgen, -c requirements-dev.txt
