@@ -94,8 +94,6 @@ infrastructure = [
   "prometheus-client",
   "pymongo>=4.18.2",
   "uvicorn[standard]",
-  # TODO: Define and test the metadata reference URL policy before replacing validators.
-  "validators",
   "zipstream-ng",
 ]
 dev = [

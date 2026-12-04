@@ -64,6 +64,41 @@ all_admin_entry_metadata = {
 }
 
 
+@pytest.mark.parametrize(
+    'reference',
+    [
+        'https://doi.org/10.17172/NOMAD/2020.04.28-1',
+        'http://localhost:8000/dataset',
+        'https://example.org',
+        'https://example.org/'.ljust(2083, 'a'),
+    ],
+)
+def test_metadata_reference_preserves_original_url(user1, reference):
+    handler = MetadataEditRequestHandler(None, user1, {})
+    assert (
+        handler._verified_value_single(editable_metadata['references'], reference)
+        == reference
+    )
+
+
+@pytest.mark.parametrize(
+    'reference',
+    [
+        'doi.org/10.17172/NOMAD/2020.04.28-1',
+        'https:example.org',
+        'https://example.org/a b',
+        'https://example.org:99999',
+        'https://example.org/'.ljust(2084, 'a'),
+        'ftp://ftp.ncbi.nlm.nih.gov/pub/',
+        'file:///etc/hosts',
+    ],
+)
+def test_metadata_reference_rejects_malformed_or_unsupported_urls(user1, reference):
+    handler = MetadataEditRequestHandler(None, user1, {})
+    with pytest.raises(ValueError, match='Please enter a valid URL'):
+        handler._verified_value_single(editable_metadata['references'], reference)
+
+
 async def assert_edit_request(user, example_data_writeable, **kwargs):
     # Extract test parameters (lots of defaults)
     upload_id = kwargs.get('upload_id', 'id_unpublished_w')
@@ -546,7 +581,7 @@ async def test_set_and_clear_all(
             dict(
                 metadata_1=dict(references='http://ref1.com'),
                 expected_metadata_1=dict(references=['http://ref1.com']),
-                metadata_2=dict(references={'add': ['http://ref2', 'http://ref3.com']}),
+                metadata_2=dict(references={'add': ['ref2.com', 'http://ref3.com']}),
                 expected_error_loc_2=('metadata', 'references'),
             ),
             id='references-not-valid-URL',

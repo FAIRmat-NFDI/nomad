@@ -194,7 +194,6 @@ universal-pathlib==0.3.10  # via msglc
 urllib3==2.8.0            # via botocore, docker, elastic-transport, elasticsearch7, requests
 uvicorn==0.52.4           # via fastapi-cache2, h5grove, nomad-lab (pyproject.toml)
 uvloop==0.22.1 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'  # via uvicorn
-validators==0.35.0        # via nomad-lab (pyproject.toml)
 watchfiles==1.2.0         # via uvicorn
 websockets==17.0.1        # via uvicorn
 wrapt==2.3.0              # via aiobotocore, opentelemetry-instrumentation, opentelemetry-instrumentation-elasticsearch
