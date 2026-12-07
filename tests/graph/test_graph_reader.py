@@ -28,6 +28,7 @@ import pytest_asyncio
 import yaml
 
 from nomad import utils
+from nomad.common import now
 from nomad.datamodel import EntryArchive, ServerContext
 from nomad.datamodel.metainfo.simulation import run
 from nomad.files import PublicUploadFiles, StagingUploadFiles
@@ -143,16 +144,33 @@ user3_dict = {
 def test_cached_upload_counts_failed_entries():
     from nomad.graph.lazy_wrapper import CachedUpload
 
-    # processed_entries_count includes both successful and failed entries
     upload = CachedUpload(
         SimpleNamespace(
-            total_entries_count=16, processed_entries_count=16, failed_entries_count=2
+            total_entries_count=16,
+            successful_entries_count=14,
+            failed_entries_count=2,
         )
     )
 
     assert upload.n_entries == 16
     assert upload.processing_successful == 14
     assert upload.processing_failed == 2
+
+
+def test_cached_upload_counts_successes_when_entries_fail():
+    from nomad.graph.lazy_wrapper import CachedUpload
+
+    upload = CachedUpload(
+        SimpleNamespace(
+            total_entries_count=1,
+            processed_entries_count=0,
+            successful_entries_count=0,
+            failed_entries_count=1,
+        )
+    )
+
+    assert upload.processing_successful == 0
+    assert upload.processing_failed == 1
 
 
 def test_rewrite_mainfile_archive_reference_with_dotted_filename():
@@ -4806,9 +4824,9 @@ def test_auto_layout_populates_archive_payload(user1, user2, example_data_with_f
         assert metadata['reviewers'] == [user2.user_id]
         assert metadata.get('coauthor_groups', []) == []
         assert metadata.get('reviewer_groups', []) == []
-        assert metadata.get('writers', []) == []
+        assert set(metadata['writers']) == {user1.user_id, user2.user_id}
         assert metadata.get('writer_groups', []) == []
-        assert metadata.get('viewers', []) == []
+        assert set(metadata['viewers']) == {user1.user_id, user2.user_id}
         assert metadata.get('viewer_groups', []) == []
         assert 'archive' in response
         assert 'm_def' in response['archive'], (
@@ -4825,6 +4843,180 @@ def test_auto_layout_populates_archive_payload(user1, user2, example_data_with_f
         data_request = response['resolved_archive_request']['data']
         assert data_request['m_request']['m_def_format'] == 'short'
         assert data_request['m_def']['m_request']['m_def_format'] == 'short'
+
+
+@pytest.mark.parametrize('published', [False, True])
+@pytest.mark.parametrize('shared', [False, True])
+@pytest.mark.parametrize('cached_upload', [False, True])
+def test_auto_layout_metadata_uses_current_upload(
+    monkeypatch, published, shared, cached_upload
+):
+    from nomad.processing import Upload
+
+    upload = Upload(
+        upload_id='upload-id',
+        main_author='current-owner',
+        coauthors=['current-coauthor'] if shared else [],
+        coauthor_groups=['current-writers'] if shared else [],
+        reviewers=['current-reviewer'] if shared else [],
+        reviewer_groups=['current-reviewers'] if shared else [],
+        publish_time=now() if published else None,
+        embargo_length=6 if published else 0,
+        upload_name='Current upload name',
+    )
+    access_checks = []
+
+    def get_upload(upload_id, user, *, include_others):
+        access_checks.append((upload_id, user, include_others))
+        return upload
+
+    monkeypatch.setattr(
+        'nomad.graph.graph_reader.get_upload_with_read_access', get_upload
+    )
+    archive = {
+        'metadata': {
+            'entry_id': 'entry-id',
+            'upload_id': 'upload-id',
+            'entry_name': 'Archive entry name',
+            'main_author': 'old-owner',
+            'coauthors': ['removed-coauthor'],
+            'reviewers': ['removed-reviewer'],
+            'coauthor_groups': ['removed-group'],
+            'reviewer_groups': ['removed-reviewer-group'],
+            'writer_groups': ['stale-derived-group'],
+            'published': not published,
+            'with_embargo': False,
+            'upload_name': 'Old upload name',
+        }
+    }
+    original_metadata = dict(archive['metadata'])
+
+    async def retrieve_entry(self, entry_id):
+        return {'entry_id': entry_id, 'upload_id': 'upload-id'}
+
+    @contextmanager
+    def load_archive(self, upload_id, entry_id):
+        if cached_upload:
+            self._reader_cache.server_contexts[upload_id] = ServerContext(upload)
+        yield archive
+
+    monkeypatch.setattr(GeneralReader, 'retrieve_entry', retrieve_entry)
+    monkeypatch.setattr(GeneralReader, 'load_archive', load_archive)
+    with EntryReader(
+        {
+            'metadata': {
+                key: '*'
+                for key in (
+                    'entry_name',
+                    'upload_name',
+                    'main_author',
+                    'coauthors',
+                    'reviewers',
+                    'coauthor_groups',
+                    'reviewer_groups',
+                    'writers',
+                    'writer_groups',
+                    'viewers',
+                    'viewer_groups',
+                    'published',
+                    'with_embargo',
+                )
+            },
+            'archive': {'m_request': {'directive': 'auto_from_layout'}},
+        }
+    ) as reader:
+        response = reader.sync_read('entry-id')
+
+    assert 'm_errors' not in response
+    metadata = response['metadata']
+    assert metadata['entry_name'] == 'Archive entry name'
+    assert metadata['upload_name'] == 'Current upload name'
+    assert metadata['main_author'] == 'current-owner'
+    for key in (
+        'coauthors',
+        'reviewers',
+        'coauthor_groups',
+        'reviewer_groups',
+        'writers',
+        'writer_groups',
+        'viewers',
+        'viewer_groups',
+    ):
+        assert set(metadata[key]) == set(getattr(upload, key))
+    assert metadata['published'] is published
+    assert metadata['with_embargo'] is published
+    assert archive['metadata'] == original_metadata
+    assert access_checks == ([] if cached_upload else [('upload-id', None, True)])
+
+
+@pytest.mark.parametrize('has_tolerance', [False, True])
+@pytest.mark.parametrize('layout_id', ['default', 'simulation'])
+def test_auto_layout_geometry_optimization(monkeypatch, has_tolerance, layout_id):
+    energies = [-1.602176634e-18, -1.6822854657e-18, -1.67427458253e-18]
+    tolerance = 1.602176634e-22
+    geometry_optimization = {'energies': '#/workflow2/results/energies'}
+    quantities = ['results.properties.geometry_optimization.energies']
+    if layout_id == 'simulation':
+        quantities.append('results.method.simulation.program_name')
+    if has_tolerance:
+        geometry_optimization['convergence_tolerance_energy_difference'] = tolerance
+        quantities.append(
+            'results.properties.geometry_optimization.'
+            'convergence_tolerance_energy_difference'
+        )
+    archive = {
+        'metadata': {
+            'entry_id': 'entry-id',
+            'upload_id': 'upload-id',
+            'quantities': quantities,
+        },
+        'results': {'properties': {'geometry_optimization': geometry_optimization}},
+        'workflow2': {
+            'm_def': 'simulationworkflowschema.geometry_optimization.GeometryOptimization',
+            'results': {'energies': energies},
+        },
+    }
+    if layout_id == 'simulation':
+        archive['results']['method'] = {'simulation': {'program_name': 'VASP'}}
+
+    async def retrieve_entry(self, entry_id):
+        assert entry_id == 'entry-id'
+        return {'entry_id': entry_id, 'upload_id': 'upload-id'}
+
+    @contextmanager
+    def load_archive(self, upload_id, entry_id):
+        assert (upload_id, entry_id) == ('upload-id', 'entry-id')
+        yield archive
+
+    monkeypatch.setattr(GeneralReader, 'retrieve_entry', retrieve_entry)
+    monkeypatch.setattr(GeneralReader, 'load_archive', load_archive)
+    monkeypatch.setattr(
+        EntryReader, '_load_upload_metadata', staticmethod(lambda *_: {})
+    )
+    with EntryReader(
+        {Token.ARCHIVE: {'m_request': {'directive': 'auto_from_layout'}}}
+    ) as reader:
+        response = reader.sync_read('entry-id')
+
+    assert 'm_errors' not in response
+    assert response['resolved_layout_id'] == layout_id
+    request = response['resolved_archive_request']['results']['properties'][
+        'geometry_optimization'
+    ]
+    assert request['energies'] == {'m_request': {'directive': 'resolved'}}
+    assert request['convergence_tolerance_energy_difference'] == '*'
+    result = response['archive']['results']['properties']['geometry_optimization']
+    assert result['energies'] == (
+        'uploads/upload-id/entries/entry-id/archive/workflow2/results/energies'
+    )
+    resolved_energies = response
+    for segment in result['energies'].split('/'):
+        resolved_energies = resolved_energies[segment]
+    assert resolved_energies == energies
+    if has_tolerance:
+        assert result['convergence_tolerance_energy_difference'] == tolerance
+    else:
+        assert 'convergence_tolerance_energy_difference' not in result
 
 
 def test_auto_layout_rejects_unknown_layout(user1, example_data_with_figure):
@@ -5597,6 +5789,9 @@ def test_entry_reader_queries_legacy_archive(monkeypatch, auto_layout):
 
     monkeypatch.setattr(GeneralReader, 'retrieve_entry', retrieve_entry)
     monkeypatch.setattr(GeneralReader, 'load_archive', load_archive)
+    monkeypatch.setattr(
+        EntryReader, '_load_upload_metadata', staticmethod(lambda *_: {})
+    )
     request = (
         {'m_request': {'directive': 'auto_from_layout'}}
         if auto_layout
