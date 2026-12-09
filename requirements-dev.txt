@@ -14,7 +14,6 @@ anyio==4.14.2             # via elasticsearch, httpx, httpx2, starlette, watchfi
 appdirs==1.4.4            # via molid, -r requirements.txt
 ase==3.29.0               # via matid, molid, -r requirements.txt, nomad-lab (pyproject.toml)
 asgiref==3.12.1           # via opentelemetry-instrumentation-asgi, -r requirements.txt
-ast-serialize==0.8.0      # via mypy
 async-generator==1.10     # via jupyterhub, -r requirements.txt
 atpublic==7.0.0           # via aiosmtpd
 attrs==26.1.0             # via aiohttp, aiosmtpd, jsonschema, referencing, -r requirements.txt
@@ -89,7 +88,6 @@ kaleido==0.2.1            # via -r requirements.txt, nomad-lab (pyproject.toml)
 kiwisolver==1.5.0         # via matplotlib, -r requirements.txt
 lark==1.3.1               # via optimade, -r requirements.txt
 lazy-model==0.4.0         # via beanie, -r requirements.txt
-librt==0.15.0 ; platform_python_implementation != 'PyPy'  # via mypy
 license-expression==30.4.4  # via cyclonedx-python-lib
 lxml==6.1.2               # via -r requirements.txt, nomad-lab (pyproject.toml)
 mako==1.4.1               # via alembic, -r requirements.txt
@@ -105,9 +103,7 @@ msglc==260825             # via -r requirements.txt, nomad-lab (pyproject.toml)
 msgpack==1.2.1            # via cachecontrol, msglc, -r requirements.txt
 msgspec==0.21.1           # via msglc, -r requirements.txt
 multidict==6.7.1          # via aiobotocore, aiohttp, yarl, -r requirements.txt
-mypy==2.3.1               # via nomad-lab (pyproject.toml)
-mypy-extensions==1.1.0    # via mypy
-networkx==3.6.1           # via matid, -r requirements.txt
+networkx==3.6.1           # via matid, pymatgen-core, -r requirements.txt
 nexus-rpc==1.4.0          # via temporalio, -r requirements.txt
 numpy==2.4.6 ; python_full_version < '3.12'  # via ase, contourpy, h5grove, h5py, matid, matplotlib, pandas, scipy, spglib, tifffile, xarray, -r requirements.txt, nomad-lab (pyproject.toml)
 numpy==2.5.2 ; python_full_version >= '3.12'  # via ase, contourpy, h5grove, h5py, matid, matplotlib, pandas, scipy, spglib, tifffile, xarray, -r requirements.txt, nomad-lab (pyproject.toml)
@@ -135,7 +131,6 @@ packaging==26.3           # via deprecation, jupyterhub, matplotlib, mongomock, 
 pamela==1.2.0 ; sys_platform != 'win32'  # via jupyterhub, -r requirements.txt
 pandas==3.0.5             # via xarray, -r requirements.txt, nomad-lab (pyproject.toml)
 pathlib-abc==0.5.2        # via universal-pathlib, -r requirements.txt
-pathspec==1.1.1           # via mypy
 pathvalidate==3.3.1       # via -r requirements.txt, nomad-lab (pyproject.toml)
 pendulum==3.2.0           # via fastapi-cache2, -r requirements.txt
 pillow==12.3.0            # via matplotlib, -r requirements.txt
@@ -211,8 +206,9 @@ tornado==6.5.10           # via jupyterhub, oauthenticator, -r requirements.txt
 tqdm==4.70.0              # via molid, -r requirements.txt
 traitlets==5.16.1         # via jupyter-telemetry, jupyterhub, oauthenticator, -r requirements.txt
 truststore==0.10.4 ; sys_platform != 'emscripten'  # via httpcore2, httpx2, -r requirements.txt
+ty==1.2.0                 # via nomad-lab (pyproject.toml)
 types-protobuf==7.35.1.20260825  # via temporalio, -r requirements.txt
-typing-extensions==4.16.0  # via aiohttp, aiosignal, alembic, anyio, ase, beanie, cyclonedx-python-lib, elasticsearch, fastapi, fastapi-cache2, flexcache, flexparser, grpcio, h5grove, httpx2, jwcrypto, mypy, nexus-rpc, opentelemetry-api, opentelemetry-exporter-otlp-proto-grpc, opentelemetry-exporter-otlp-proto-http, opentelemetry-sdk, opentelemetry-semantic-conventions, pint, pydantic, pydantic-core, pytest-asyncio, referencing, spglib, sqlalchemy, starlette, temporalio, typing-inspection, -r requirements.txt
+typing-extensions==4.16.0  # via aiohttp, aiosignal, alembic, anyio, ase, beanie, cyclonedx-python-lib, elasticsearch, fastapi, fastapi-cache2, flexcache, flexparser, grpcio, h5grove, httpx2, jwcrypto, nexus-rpc, opentelemetry-api, opentelemetry-exporter-otlp-proto-grpc, opentelemetry-exporter-otlp-proto-http, opentelemetry-sdk, opentelemetry-semantic-conventions, pint, pydantic, pydantic-core, pytest-asyncio, referencing, spglib, sqlalchemy, starlette, temporalio, typing-inspection, -r requirements.txt
 typing-inspection==0.4.4  # via fastapi, pydantic, pydantic-settings, -r requirements.txt
 tzdata==2026.3            # via pandas, pendulum, -r requirements.txt
 unidecode==1.4.0          # via -r requirements.txt, nomad-lab (pyproject.toml)

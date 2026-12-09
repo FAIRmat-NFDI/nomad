@@ -98,7 +98,6 @@ infrastructure = [
 ]
 dev = [
   "aiosmtpd>=1",
-  "mypy>=1.15",
   "pip-audit",
   "pip>=26.1.2", # (required by pip-audit) CVE in lower version
   "pytest-asyncio",
@@ -108,6 +107,7 @@ dev = [
   "pytest-xdist",
   "pytest",
   "ruff>=0.16.0",
+  "ty>=1.2.0", # minimum supported version for the diagnostic baseline
 ]
 
 
@@ -195,13 +195,15 @@ where = ["."]
 exclude = ["tests*"]
 namespaces = false
 
-[tool.mypy]
-strict = false
-ignore_missing_imports = true
-follow_imports = "silent"
-no_strict_optional = true
-disable_error_code = "import, annotation-unchecked"
-plugins = ["pydantic.mypy"]
+[tool.ty]
+baseline = "ty-baseline.json"
+
+[tool.ty.environment]
+# Analyze for the CI target even when running locally on another platform.
+python-platform = "linux"
+
+[tool.ty.terminal]
+error-on-warning = true
 
 [tool.setuptools_scm]
 
