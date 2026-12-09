@@ -17,6 +17,7 @@
 #
 
 import pytest
+from ase.data import chemical_symbols
 
 from nomad.atomutils import Formula
 from nomad.datamodel.results import ElementalComposition, Material
@@ -56,6 +57,14 @@ from nomad.datamodel.results import ElementalComposition, Material
             id='non-integer coefficients',
         ),
         pytest.param('iupac', 'C2HOZa', 'C2HOX', id='unknown species'),
+        # Ordering cases from the upstream pymatgen composition tests.
+        pytest.param('iupac', 'H6CN', 'CNH6', id='carbon nitrogen hydrogen ordering'),
+        pytest.param(
+            'iupac', 'H6CN0.5', 'C2NH12', id='fractional nitrogen coefficient'
+        ),
+        pytest.param('descriptive', 'O3CCa', 'CaCO3', id='inorganic carbon compound'),
+        pytest.param('descriptive', 'H4C2', 'C2H4', id='organic compound'),
+        pytest.param('descriptive', 'O3CHNa', 'NaHCO3', id='special descriptive order'),
         pytest.param('reduced', 'H2O', 'H2O', id='reduced gcd 1'),
         pytest.param('reduced', 'H2O2', 'HO', id='reduced gcd 2'),
         pytest.param('reduced', 'Mg6O3', 'Mg2O', id='reduced gcd 3'),
@@ -84,6 +93,53 @@ from nomad.datamodel.results import ElementalComposition, Material
 )
 def test_formula(formula, format, expected_formula):
     assert Formula(formula).format(format) == expected_formula
+
+
+@pytest.mark.parametrize(
+    'formula, expected',
+    [
+        pytest.param('Ca(OH)2', {'Ca': 1, 'O': 2, 'H': 2}, id='integer group'),
+        pytest.param('C(2)O(1)', {'C': 2, 'O': 1}, id='parenthesized counts'),
+        pytest.param('Fe2.0O3.0', {'Fe': 2, 'O': 3}, id='decimal integers'),
+        pytest.param('Li0.5Li0.5O0.5', {'Li': 2, 'O': 1}, id='repeated symbol'),
+        pytest.param('Li.5O0.25', {'Li': 2, 'O': 1}, id='decimal without leading zero'),
+        pytest.param('C0.5O0', {'C': 1}, id='zero coefficient'),
+        pytest.param('Za0.5O', {'X': 1, 'O': 2}, id='fractional unknown species'),
+    ],
+)
+def test_formula_counts(formula, expected):
+    assert Formula(formula).count() == expected
+
+
+def test_invalid_fractional_formula():
+    with pytest.raises(ValueError):
+        Formula('Fe0.5oops')
+
+
+# Adapted from materialsproject/pymatgen-core, tests/core/test_composition.py,
+# TestComposition.test_integer_formula. Assert NOMAD counts, not pymatgen's
+# polyanion notation or formula scale factor.
+@pytest.mark.parametrize(
+    'formula, expected',
+    [
+        ('Li1.5Si0.5', {'Li': 3, 'Si': 1}),
+        ('Li0.5O0.25', {'Li': 2, 'O': 1}),
+        ('O0.25', {'O': 2}),
+        ('Li0.16666667B1.0H1.0', {'Li': 1, 'B': 6, 'H': 6}),
+        ('H6CN0.5', {'C': 2, 'N': 1, 'H': 12}),
+        ('Li0.5O0.5', {'Li': 2, 'O': 2}),  # Same peroxide convention as Li4O4 upstream.
+        ('Li4O4', {'Li': 4, 'O': 4}),  # ASE still handles integer inputs first.
+    ],
+)
+def test_formula_counts_pymatgen_regression(formula, expected):
+    assert Formula(formula).count() == expected
+
+
+def test_iupac_ordering_element_coverage():
+    # pymatgen's test_periodic_table.py checks IUPAC ranks for H through Lr.
+    symbols = chemical_symbols[1:104]
+    formula = Formula(''.join(reversed(symbols)))
+    assert Formula(formula.format('iupac')).count() == dict.fromkeys(symbols, 1)
 
 
 @pytest.mark.parametrize(

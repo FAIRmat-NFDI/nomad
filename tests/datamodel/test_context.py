@@ -33,6 +33,39 @@ from nomad.parsing.parser import ArchiveParser
 from nomad.processing import Entry, ProcessStatus, Upload
 
 
+@pytest.mark.parametrize(
+    'suffix, source',
+    [
+        ('json', '{"data": {"name": "yes", "number": 12}}'),
+        ('yaml', 'data:\n  name: yes\n  number: 012\n'),
+        ('yml', 'data:\n  name: yes\n  number: 012\n'),
+    ],
+)
+def test_client_context_update_entry(tmp_path, suffix, source):
+    mainfile = f'entry.{suffix}'
+    (tmp_path / mainfile).write_text(source, encoding='utf-8')
+    context = ClientContext(local_dir=str(tmp_path))
+
+    with context.update_entry(mainfile, write=True) as content:
+        assert content == {'data': {'name': 'yes', 'number': 12}}
+        content['data']['name'] = 'on'
+
+    with context.update_entry(mainfile) as content:
+        assert content == {'data': {'name': 'on', 'number': 12}}
+
+
+def test_client_context_yaml_indentation(tmp_path):
+    mainfile = 'entry.yaml'
+    context = ClientContext(local_dir=str(tmp_path))
+
+    with context.update_entry(mainfile, write=True) as content:
+        content['data'] = {'items': [{'value': 1}]}
+
+    assert (tmp_path / mainfile).read_text(encoding='utf-8') == (
+        'data:\n  items:\n  - {value: 1}\n'
+    )
+
+
 @pytest.fixture(scope='module')
 def context():
     class MySection(MSection):

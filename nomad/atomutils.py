@@ -895,10 +895,27 @@ def swap_basis(atoms, a, b):
     atoms.set_pbc(pbc_new)
 
 
+# Element sequence from IUPAC Red Book (2005), Table VI, with NOMAD's X last.
+_IUPAC_ORDER = {
+    symbol: rank
+    for rank, symbol in enumerate(
+        (
+            'Rn Xe Kr Ar Ne He Fr Cs Rb K Na Li Ra Ba Sr Ca Mg Be '
+            'Lr No Md Fm Es Cf Bk Cm Am Pu Np U Pa Th Ac '
+            'Lu Yb Tm Er Ho Dy Tb Gd Eu Sm Pm Nd Pr Ce La Y Sc '
+            'Hf Zr Ti Ta Nb V W Mo Cr Re Tc Mn Os Ru Fe Ir Rh Co Pt Pd Ni '
+            'Au Ag Cu Hg Cd Zn Tl In Ga Al B Pb Sn Ge Si C Bi Sb As P N H '
+            'Po Te Se S O At I Br Cl F X'
+        ).split()
+    )
+}
+
+
 class Formula:
     """Helper class for extracting formulas used by NOMAD."""
 
     formula_parentheses = re.compile(r'([A-Z][a-z]?)\((\d+)\)')
+    _fractional_term = re.compile(r'([A-Z][a-z]?)([0-9]+(?:\.[0-9]*)?|\.[0-9]+)?')
     symbols = set(ase.data.chemical_symbols[1:])
     placeholder_symbol = 'X'
 
@@ -914,20 +931,15 @@ class Formula:
         Raises:
             ValueError if no meaningful formula can be extracted.
         """
-        # Try if ASE can directly make sense of the formula
+        # Keep ASE's integer formula handling, including grouped formulas.
         try:
             self.ase_formula = ASEFormula(formula)
-        # Try if can be interpreted as fractional formula
-        except Exception:
-            try:
-                from pymatgen.core import Composition
-
-                self.ase_formula = ASEFormula(
-                    Composition(formula).get_integer_formula_and_factor()[0]
-                )
-            # Try if formula contains parentheses that can be removed
-            except Exception:
-                self.ase_formula = ASEFormula(self._remove_parentheses(formula))
+        except ValueError:
+            unwrapped = self._remove_parentheses(formula)
+            if unwrapped != formula:
+                self.ase_formula = ASEFormula(unwrapped)
+            else:
+                self.ase_formula = self._parse_fractional_formula(formula)
 
         count = self.ase_formula.count()
         if unknown == 'remove':
@@ -1097,6 +1109,47 @@ class Formula:
         if descriptive_format:
             section.chemical_formula_descriptive = self.format(descriptive_format)
 
+    @classmethod
+    def _parse_fractional_formula(cls, formula: str) -> ASEFormula:
+        """Convert a flat formula with decimal amounts to an integer ratio."""
+        formula = formula.strip()
+        amounts: dict[str, float] = {}
+        end = 0
+        for match in cls._fractional_term.finditer(formula):
+            if match.start() != end:
+                break
+            symbol, amount = match.groups()
+            amounts[symbol] = amounts.get(symbol, 0.0) + float(amount or '1')
+            end = match.end()
+        if end != len(formula) or not all(map(math.isfinite, amounts.values())):
+            raise ValueError(f'Could not parse chemical formula "{formula}"')
+
+        amounts = {symbol: n for symbol, n in amounts.items() if n >= 1e-8}
+        if not amounts:
+            return ASEFormula.from_dict({})
+
+        # Match the former Composition fallback's tolerance for rounded amounts.
+        remaining = iter(amounts.values())
+        unit = next(remaining)
+        for amount in remaining:
+            while amount > 1e-4:
+                unit, amount = amount, unit % amount
+
+        counts = {symbol: round(n / unit) for symbol, n in amounts.items()}
+        divisor = math.gcd(*counts.values())
+        counts = {s: n // divisor for s, n in counts.items() if n}
+
+        # Keep the molecular forms that the previous decimal fallback returned.
+        if set(counts.values()) == {1}:
+            symbols = set(counts)
+            if (len(symbols) == 1 and symbols <= {'H', 'N', 'O', 'F', 'Cl'}) or (
+                len(symbols) == 2
+                and 'O' in symbols
+                and symbols - {'O'} <= {'H', 'Li', 'Na', 'K', 'Rb', 'Cs'}
+            ):
+                counts = dict.fromkeys(counts, 2)
+        return ASEFormula.from_dict(counts)
+
     def _remove_parentheses(self, formula: str) -> str:
         """Used to remove parentheses from a formula. E.g. C(2)O(1) becomes C2O1
         Args:
@@ -1128,21 +1181,12 @@ class Formula:
 
     def _formula_iupac(self) -> str:
         """Returns the IUPAC formula."""
-        from pymatgen.core.periodic_table import get_el_sp
-
         count = self.count()
-        counts = count.values()
-        symbols = list(count.keys())
-        gcd = reduce(math.gcd, counts)
-        symbols_sorted = sorted(
-            symbols,
-            key=lambda x: (
-                float('inf')
-                if x == self.placeholder_symbol
-                else get_el_sp(x).iupac_ordering
-            ),
-        )
-        count_iupac = {symbol: int(count[symbol] / gcd) for symbol in symbols_sorted}
+        gcd = reduce(math.gcd, count.values())
+        count_iupac = {
+            symbol: count[symbol] // gcd
+            for symbol in sorted(count, key=_IUPAC_ORDER.__getitem__)
+        }
 
         return self._dict2str(count_iupac)
 
