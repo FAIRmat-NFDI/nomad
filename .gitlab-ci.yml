@@ -4,6 +4,9 @@
   .manual-allow_failure: &manual-allow_failure
     when: manual
     allow_failure: true
+  # A pushed release tag (vX.Y.Z on main) publishes the release, see the release stage.
+  .release-tag: &release-tag
+    if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
 
 # using an image that can do git, docker, docker-compose
 image: gitlab-registry.mpcdf.mpg.de/nomad-lab/nomad-fair/ci-runner:latest
@@ -40,6 +43,34 @@ stages:
   - release
 
 # JOBS
+
+# Release tags only: the tag must be on main, match the version in pyproject.toml, and
+# CHANGELOG.md must have its section (the release notes).
+verify release tag:
+  stage: build
+  image: $UV_IMAGE
+  variables:
+    GIT_DEPTH: 0
+  script:
+    - |
+      version="${CI_COMMIT_TAG#v}"
+      git fetch --quiet origin "+refs/heads/main:refs/remotes/origin/main"
+      if ! git merge-base --is-ancestor "$CI_COMMIT_SHA" origin/main; then
+        echo "Tag $CI_COMMIT_TAG points to a commit that is not on main"
+        exit 1
+      fi
+      actual=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"].get("version", "dynamic"))')
+      if [ "$actual" != "$version" ]; then
+        echo "pyproject.toml has version $actual, expected $version"
+        exit 1
+      fi
+      if ! grep -qE "^## ${version}( |$)" CHANGELOG.md; then
+        echo "CHANGELOG.md has no '## ${version}' section"
+        exit 1
+      fi
+      echo "$CI_COMMIT_TAG is on main and matches pyproject.toml and CHANGELOG.md"
+  rules:
+    - *release-tag
 
 update changelog:
   stage: build
@@ -445,25 +476,46 @@ python package install tests:
     - if: $CI_COMMIT_TAG
     - when: on_success
 
+# Uploads to this project's package registry. The release MR pipeline already uploads
+# X.Y.Z there; a release tag pipeline then skips the upload (a rebuilt wheel would
+# differ from the one in the registry).
 release python package:
   stage: release
   image: $UV_IMAGE
   variables:
     GIT_STRATEGY: none
-  script: uv publish -u gitlab-ci-token -p ${CI_JOB_TOKEN} --publish-url https://gitlab.mpcdf.mpg.de/api/v4/projects/${CI_PROJECT_ID}/packages/pypi dist/*
+  script:
+    - |
+      if [ -n "${CI_COMMIT_TAG:-}" ] \
+        && curl -sf "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/pypi/simple/nomad-lab/" \
+          | grep -qF "nomad_lab-${CI_COMMIT_TAG#v}-py3"; then
+        echo "nomad-lab ${CI_COMMIT_TAG#v} is already in the package registry, nothing to do."
+        exit 0
+      fi
+    - uv publish -u gitlab-ci-token -p ${CI_JOB_TOKEN} --publish-url https://gitlab.mpcdf.mpg.de/api/v4/projects/${CI_PROJECT_ID}/packages/pypi dist/*
   rules:
+    - *release-tag
     - if: $CI_COMMIT_BRANCH == "develop" && $NIGHTLY
     - <<: *manual-allow_failure
   interruptible: false
 
+# Automatic for release tags, manual for other tags. CI_TWINE_USER/CI_TWINE_PASSWORD
+# (a PyPI API token) must be protected, masked CI/CD variables; protected variables
+# reach protected tags only. Re-running skips the files that are already on PyPI.
 release pypi package:
   stage: release
+  image: $UV_IMAGE
   variables:
     GIT_STRATEGY: none
-  before_script:
-    - pip install twine
-  script: twine upload -u $CI_TWINE_USER -p $CI_TWINE_PASSWORD dist/*
+  script:
+    - |
+      if [ -z "${CI_TWINE_USER:-}" ] || [ -z "${CI_TWINE_PASSWORD:-}" ]; then
+        echo "CI_TWINE_USER and CI_TWINE_PASSWORD are not set (or the tag is not protected)"
+        exit 1
+      fi
+    - uv publish --check-url https://pypi.org/simple/ -u "$CI_TWINE_USER" -p "$CI_TWINE_PASSWORD" dist/*
   rules:
+    - *release-tag
     - if: $CI_COMMIT_TAG
       <<: *manual-allow_failure
   interruptible: false
@@ -476,3 +528,73 @@ push to github:
   rules:
     - if: $CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_TAG
   interruptible: false
+
+# The release notes are the "## X.Y.Z" section of CHANGELOG.md (written by
+# "update changelog" on the release branch), in notes.md.
+.release notes:
+  image: $UV_IMAGE
+  before_script:
+    - |
+      python3 - <<'EOF'
+      import os, re
+      version = os.environ["CI_COMMIT_TAG"].removeprefix("v")
+      text = open("CHANGELOG.md").read()
+      match = re.search(
+          rf"^## {re.escape(version)}\b.*?$\n(?P<body>.*?)(?=^## |\Z)", text, re.MULTILINE | re.DOTALL
+      )
+      if not match:
+          raise SystemExit(f"CHANGELOG.md has no '## {version}' section")
+      open("notes.md", "w").write(match["body"].strip() + "\n")
+      EOF
+  rules:
+    - *release-tag
+  interruptible: false
+
+# Release tags only: creates the GitLab release once the packages are published.
+# Re-running keeps an existing release.
+create release:
+  extends: .release notes
+  stage: release
+  needs:
+    - job: release python package
+      artifacts: false
+    - job: release pypi package
+      artifacts: false
+  script:
+    - |
+      python3 -c 'import json, os; print(json.dumps({"tag_name": os.environ["CI_COMMIT_TAG"], "name": os.environ["CI_COMMIT_TAG"], "description": open("notes.md").read()}))' > release.json
+      status=$(curl -sS -o response.json -w '%{http_code}' \
+        --header "JOB-TOKEN: $CI_JOB_TOKEN" --header "Content-Type: application/json" \
+        --data @release.json "$CI_API_V4_URL/projects/$CI_PROJECT_ID/releases")
+      case "$status" in
+        201) echo "Created release $CI_COMMIT_TAG" ;;
+        409) echo "Release $CI_COMMIT_TAG already exists, nothing to do." ;;
+        *) echo "Creating release $CI_COMMIT_TAG failed (HTTP $status):"; cat response.json; exit 1 ;;
+      esac
+
+# Release tags only: the same release on the GitHub mirror, once the tag is there.
+# Re-running keeps an existing release.
+create github release:
+  extends: .release notes
+  stage: release
+  needs:
+    - job: push to github
+      artifacts: false
+    - job: create release
+      artifacts: false
+  script:
+    - |
+      api=https://api.github.com/repos/FAIRmat-NFDI/nomad/releases
+      auth="Authorization: Bearer ${CI_GITHUB_ACCESS_TOKEN}"
+      status=$(curl -sS -o /dev/null -w '%{http_code}' --header "$auth" "$api/tags/$CI_COMMIT_TAG")
+      if [ "$status" = 200 ]; then
+        echo "GitHub release $CI_COMMIT_TAG already exists, nothing to do."
+        exit 0
+      fi
+      python3 -c 'import json, os; print(json.dumps({"tag_name": os.environ["CI_COMMIT_TAG"], "name": os.environ["CI_COMMIT_TAG"], "body": open("notes.md").read()}))' > release.json
+      status=$(curl -sS -o response.json -w '%{http_code}' --header "$auth" \
+        --header "Accept: application/vnd.github+json" --data @release.json "$api")
+      if [ "$status" != 201 ]; then
+        echo "Creating GitHub release $CI_COMMIT_TAG failed (HTTP $status):"; cat response.json; exit 1
+      fi
+      echo "Created GitHub release $CI_COMMIT_TAG"
