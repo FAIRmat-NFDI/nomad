@@ -57,3 +57,19 @@ For citation in academic works, you can use this [BibTeX file](docs/assets/joss_
 ## Changelog
 
 See [`CHANGELOG.md`](./CHANGELOG.md) for more detailed information about changes and fixes.
+
+## Releases
+
+NOMAD is released by pushing a `vX.Y.Z` tag on `main`. The tag pipeline runs no tests (they ran in the release MR) and:
+
+1. checks that the tag is on `main`, matches the version in `pyproject.toml`, and that
+   `CHANGELOG.md` has a `## X.Y.Z` section;
+2. builds the `nomad-lab` package and checks that it installs;
+3. uploads it to the [package registry](https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR/-/packages),
+   unless the release MR already did, and to [PyPI](https://pypi.org/project/nomad-lab/);
+4. pushes the tag to the GitHub mirror and creates the release `vX.Y.Z`, with the
+   `CHANGELOG.md` section as notes, both here and on [GitHub](https://github.com/FAIRmat-NFDI/nomad/releases).
+
+It is safe to re-run: files already on PyPI and existing releases are skipped. The `v*`
+tags must be protected, so that the pipeline gets the protected CI/CD variables
+`CI_TWINE_USER`, `CI_TWINE_PASSWORD` (a PyPI API token) and `CI_GITHUB_ACCESS_TOKEN`.
