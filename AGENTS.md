@@ -2,7 +2,7 @@
 
 ## Before committing or pushing
 
-- Run `ruff check`, `ruff format --check`, and `mypy nomad tests` from the repository root. Fix any failures and rerun all three checks before committing or pushing.
+- Run `ruff check`, `ruff format --check`, and `ty check nomad tests` from the repository root. Fix any failures and rerun all three checks before committing or pushing. See [the typing baseline workflow](CONTRIBUTING.md#static-type-checking) when removing existing diagnostics.
 
 ## Documentation
 

@@ -896,7 +896,7 @@ def swap_basis(atoms, a, b):
 
 
 # Element sequence from IUPAC Red Book (2005), Table VI, with NOMAD's X last.
-_IUPAC_ORDER = {
+_IUPAC_ORDER: dict[str, int] = {
     symbol: rank
     for rank, symbol in enumerate(
         (

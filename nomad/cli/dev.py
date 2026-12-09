@@ -19,6 +19,7 @@
 import itertools
 import json
 import os
+import subprocess
 import sys
 from tempfile import mkstemp
 from typing import Any, cast
@@ -80,21 +81,29 @@ def show_config(section: str | None):
 )
 def qa(skip_tests: bool, exitfirst: bool):
     os.chdir(os.path.abspath(os.path.join(os.path.dirname(__file__), '../..')))
-    ret_code = 0
-
+    checks = [
+        ('Run code style and lint checks ...', ['ruff', 'check', 'nomad', 'tests']),
+        (
+            'Run code formatting checks ...',
+            ['ruff', 'format', '--check', 'nomad', 'tests'],
+        ),
+        (
+            'Run static type checks ...',
+            ['ty', 'check', '--python', sys.executable, 'nomad', 'tests'],
+        ),
+    ]
     if not skip_tests:
-        click.echo('Run tests ...')
-        ret_code += os.system(
-            'python -m pytest -sv%s tests' % ('x' if exitfirst else '')
+        checks.insert(
+            0, ('Run tests ...', ['pytest', '-svx' if exitfirst else '-sv', 'tests'])
         )
-    click.echo('Run code style and lint checks ...')
-    ret_code += os.system('python -m ruff nomad tests')
-    click.echo('Run code formatting checks ...')
-    ret_code += os.system('python -m ruff format nomad tests')
-    click.echo('Run static type checks ...')
-    ret_code += os.system('python -m mypy nomad tests')
 
-    sys.exit(ret_code)
+    failed = False
+    for message, command in checks:
+        click.echo(message)
+        result = subprocess.run([sys.executable, '-m', *command], check=False)
+        failed |= result.returncode != 0
+
+    sys.exit(int(failed))
 
 
 @dev.command(
