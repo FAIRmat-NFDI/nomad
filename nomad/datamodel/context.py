@@ -23,11 +23,12 @@ import os.path
 import re
 from collections.abc import Iterator
 from contextlib import contextmanager
+from functools import partial
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
 import requests
-from ruamel import yaml
+from ruamel.yaml import YAML
 
 from nomad import utils
 from nomad.config import config
@@ -42,13 +43,11 @@ def _opener_and_dumper(file_name: str) -> tuple:
         raise AssertionError('Only json/yaml files can be updated.')
 
     if file_name.endswith('json'):
-        loader = json.load
-        dumper = json.dump
-    else:
-        loader = yaml.safe_load  # type: ignore
-        dumper = yaml.dump  # type: ignore
+        return json.load, partial(json.dump, indent=2)
 
-    return loader, dumper
+    yaml = YAML(typ='safe', pure=True)
+    yaml.default_flow_style = None
+    return yaml.load, yaml.dump
 
 
 def populate_builtin_packages():
@@ -507,7 +506,7 @@ class ServerContext(Context):
             return
 
         with self.upload_files.raw_file(mainfile, 'w') as f:
-            dumper(content, f, indent=2)
+            dumper(content, f)
 
         if process:
             self.upload.process_updated_raw_file(mainfile, True)
@@ -679,7 +678,7 @@ class ClientContext(Context):
             return
 
         with file_path.open('w') as f:
-            dumper(content, f, indent=2)
+            dumper(content, f)
 
         if process:
             from nomad.client import parse

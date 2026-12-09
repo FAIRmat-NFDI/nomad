@@ -40,13 +40,14 @@ dependencies = [
   "pint>=0.23",
   "plotly<6", # version 6.0.0 not fully compatible with our GUI
   "pydantic>=2",
-  "pymatgen>=2025.10.7",
   "python-keycloak>=5.0",
   "python-magic-bin;sys_platform=='win32'",
   "python-magic;sys_platform!='win32'",
   "pyyaml>=6.0",
   "requests>=2.27.1",
   "rfc3161ng>=2.1.3",
+  # TODO: Try to drop ruamel.yaml without changing how NOMAD reads YAML 1.2 files.
+  "ruamel.yaml>=0.18",
   "s3fs>=2026.2.0", # imported directly; floor avoids resolver fallback to s3fs 0.4.x
   "scipy>=1.7.1",
   "unidecode",

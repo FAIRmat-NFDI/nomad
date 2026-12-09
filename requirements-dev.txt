@@ -20,7 +20,6 @@ atpublic==7.0.0           # via aiosmtpd
 attrs==26.1.0             # via aiohttp, aiosmtpd, jsonschema, referencing, -r requirements.txt
 beanie==2.2.0             # via -r requirements.txt, nomad-lab (pyproject.toml)
 beautifulsoup4==4.12.3    # via -r requirements.txt, nomad-lab (pyproject.toml)
-bibtexparser==1.4.4       # via pymatgen-core, -r requirements.txt
 bitarray==3.10.1          # via msglc, -r requirements.txt, nomad-lab (pyproject.toml)
 blinker==1.9.0            # via -r requirements.txt, nomad-lab (pyproject.toml)
 boolean-py==5.0           # via license-expression
@@ -46,7 +45,7 @@ docker==7.2.0             # via dockerspawner, -r requirements.txt
 dockerspawner==14.0.0     # via -r requirements.txt, nomad-lab (pyproject.toml)
 docstring-parser==0.18.0  # via -r requirements.txt, nomad-lab (pyproject.toml)
 elastic-transport==9.4.2  # via elasticsearch, -r requirements.txt
-elasticsearch==9.5.0      # via --override (workspace), -r requirements.txt, nomad-lab (pyproject.toml)
+elasticsearch==9.5.0      # via -r requirements.txt, nomad-lab (pyproject.toml)
 elasticsearch7==7.17.13   # via -r requirements.txt, nomad-lab (pyproject.toml)
 email-validator==2.3.0    # via pydantic, -r requirements.txt
 escapism==1.1.0           # via dockerspawner, -r requirements.txt
@@ -78,7 +77,6 @@ iniconfig==2.3.0          # via pytest
 isodate==0.7.2            # via rdflib, -r requirements.txt
 jinja2==3.1.6             # via jupyterhub, -r requirements.txt
 jmespath==1.1.0           # via aiobotocore, botocore, -r requirements.txt, nomad-lab (pyproject.toml)
-joblib==1.5.3             # via pymatgen-core, -r requirements.txt
 json-stream==2.5.1        # via -r requirements.txt, nomad-lab (pyproject.toml)
 json-stream-rs-tokenizer==0.5.3  # via json-stream, -r requirements.txt
 jsonpath-ng==1.8.0        # via -r requirements.txt, nomad-lab (pyproject.toml)
@@ -93,28 +91,26 @@ lark==1.3.1               # via optimade, -r requirements.txt
 lazy-model==0.4.0         # via beanie, -r requirements.txt
 librt==0.15.0 ; platform_python_implementation != 'PyPy'  # via mypy
 license-expression==30.4.4  # via cyclonedx-python-lib
-lxml==6.1.2               # via pymatgen-core, -r requirements.txt, nomad-lab (pyproject.toml)
+lxml==6.1.2               # via -r requirements.txt, nomad-lab (pyproject.toml)
 mako==1.4.1               # via alembic, -r requirements.txt
 markdown-it-py==4.2.0     # via rich
 markupsafe==3.0.3         # via jinja2, mako, -r requirements.txt
 matid==2.2.0              # via -r requirements.txt, nomad-lab (pyproject.toml)
-matplotlib==3.11.1        # via ase, pymatgen-core, -r requirements.txt
+matplotlib==3.11.1        # via ase, -r requirements.txt
 mdurl==0.1.2              # via markdown-it-py
 molid==0.8.5              # via -r requirements.txt, nomad-lab (pyproject.toml)
 mongoengine==0.29.3       # via -r requirements.txt, nomad-lab (pyproject.toml)
 mongomock==4.3.0          # via optimade, -r requirements.txt
-monty==2026.7.16          # via pymatgen-core, -r requirements.txt
-mpmath==1.3.0             # via sympy, -r requirements.txt
 msglc==260825             # via -r requirements.txt, nomad-lab (pyproject.toml)
 msgpack==1.2.1            # via cachecontrol, msglc, -r requirements.txt
 msgspec==0.21.1           # via msglc, -r requirements.txt
 multidict==6.7.1          # via aiobotocore, aiohttp, yarl, -r requirements.txt
 mypy==2.3.1               # via nomad-lab (pyproject.toml)
 mypy-extensions==1.1.0    # via mypy
-networkx==3.6.1           # via matid, pymatgen-core, -r requirements.txt
+networkx==3.6.1           # via matid, -r requirements.txt
 nexus-rpc==1.4.0          # via temporalio, -r requirements.txt
-numpy==2.4.6 ; python_full_version < '3.12'  # via ase, contourpy, h5grove, h5py, matid, matplotlib, monty, pandas, pymatgen-core, scipy, spglib, tifffile, xarray, -r requirements.txt, nomad-lab (pyproject.toml)
-numpy==2.5.2 ; python_full_version >= '3.12'  # via ase, contourpy, h5grove, h5py, matid, matplotlib, monty, pandas, pymatgen-core, scipy, spglib, tifffile, xarray, -r requirements.txt, nomad-lab (pyproject.toml)
+numpy==2.4.6 ; python_full_version < '3.12'  # via ase, contourpy, h5grove, h5py, matid, matplotlib, pandas, scipy, spglib, tifffile, xarray, -r requirements.txt, nomad-lab (pyproject.toml)
+numpy==2.5.2 ; python_full_version >= '3.12'  # via ase, contourpy, h5grove, h5py, matid, matplotlib, pandas, scipy, spglib, tifffile, xarray, -r requirements.txt, nomad-lab (pyproject.toml)
 oauthenticator==17.4.0    # via -r requirements.txt, nomad-lab (pyproject.toml)
 oauthlib==4.0.0           # via jupyterhub, -r requirements.txt
 openpyxl==3.1.5           # via -r requirements.txt, nomad-lab (pyproject.toml)
@@ -133,12 +129,11 @@ opentelemetry-sdk==1.42.1  # via opentelemetry-exporter-otlp-proto-grpc, opentel
 opentelemetry-semantic-conventions==0.63b1  # via opentelemetry-instrumentation, opentelemetry-instrumentation-asgi, opentelemetry-instrumentation-elasticsearch, opentelemetry-instrumentation-fastapi, opentelemetry-instrumentation-pymongo, opentelemetry-sdk, -r requirements.txt
 opentelemetry-util-http==0.63b1  # via opentelemetry-instrumentation-asgi, opentelemetry-instrumentation-fastapi, -r requirements.txt
 optimade==1.3.1           # via -r requirements.txt, nomad-lab (pyproject.toml)
-orjson==3.12.0            # via h5grove, pymatgen-core, -r requirements.txt, nomad-lab (pyproject.toml)
+orjson==3.12.0            # via h5grove, -r requirements.txt, nomad-lab (pyproject.toml)
 packageurl-python==0.17.6  # via cyclonedx-python-lib
 packaging==26.3           # via deprecation, jupyterhub, matplotlib, mongomock, opentelemetry-instrumentation, pip-audit, pip-requirements-parser, plotly, pytest, xarray, -r requirements.txt
-palettable==3.3.3         # via pymatgen-core, -r requirements.txt
 pamela==1.2.0 ; sys_platform != 'win32'  # via jupyterhub, -r requirements.txt
-pandas==3.0.5             # via pymatgen-core, xarray, -r requirements.txt, nomad-lab (pyproject.toml)
+pandas==3.0.5             # via xarray, -r requirements.txt, nomad-lab (pyproject.toml)
 pathlib-abc==0.5.2        # via universal-pathlib, -r requirements.txt
 pathspec==1.1.1           # via mypy
 pathvalidate==3.3.1       # via -r requirements.txt, nomad-lab (pyproject.toml)
@@ -151,7 +146,7 @@ pip-api==0.0.34           # via pip-audit
 pip-audit==2.10.1         # via nomad-lab (pyproject.toml)
 pip-requirements-parser==32.0.1  # via pip-audit
 platformdirs==4.11.4      # via pint, pip-audit, -r requirements.txt
-plotly==5.24.1            # via pymatgen-core, -r requirements.txt, nomad-lab (pyproject.toml)
+plotly==5.24.1            # via -r requirements.txt, nomad-lab (pyproject.toml)
 pluggy==1.6.0             # via pytest, pytest-cov
 prometheus-client==0.26.0  # via jupyterhub, -r requirements.txt, nomad-lab (pyproject.toml)
 propcache==0.5.2          # via aiohttp, yarl, -r requirements.txt
@@ -166,10 +161,8 @@ pydantic-core==2.46.4     # via pydantic, -r requirements.txt
 pydantic-settings==2.15.0  # via h5grove, molid, optimade, -r requirements.txt
 pygments==2.21.0          # via pytest, rich
 pyjwt==2.15.1             # via oauthenticator, -r requirements.txt, nomad-lab (pyproject.toml)
-pymatgen==2026.5.4        # via -r requirements.txt, nomad-lab (pyproject.toml)
-pymatgen-core==2026.8.13  # via pymatgen, -r requirements.txt
 pymongo==4.18.2           # via beanie, mongoengine, optimade, -r requirements.txt, nomad-lab (pyproject.toml)
-pyparsing==3.3.2          # via bibtexparser, matplotlib, pip-requirements-parser, rdflib, -r requirements.txt
+pyparsing==3.3.2          # via matplotlib, pip-requirements-parser, rdflib, -r requirements.txt
 pytest==9.1.1             # via pytest-asyncio, pytest-cov, pytest-socket, pytest-split, pytest-xdist, nomad-lab (pyproject.toml)
 pytest-asyncio==1.4.0     # via nomad-lab (pyproject.toml)
 pytest-cov==7.1.0         # via nomad-lab (pyproject.toml)
@@ -189,27 +182,25 @@ pywin32==312 ; sys_platform == 'win32'  # via docker, -r requirements.txt
 pyyaml==6.0.3             # via uvicorn, -r requirements.txt, nomad-lab (pyproject.toml)
 rdflib==5.0.0             # via -r requirements.txt, nomad-lab (pyproject.toml)
 referencing==0.37.0       # via jsonschema, jsonschema-specifications, -r requirements.txt
-requests==2.34.2          # via cachecontrol, docker, jupyterhub, molid, oauthenticator, opentelemetry-exporter-otlp-proto-http, optimade, pip-audit, pymatgen-core, python-keycloak, requests-toolbelt, rfc3161ng, -r requirements.txt, nomad-lab (pyproject.toml)
+requests==2.34.2          # via cachecontrol, docker, jupyterhub, molid, oauthenticator, opentelemetry-exporter-otlp-proto-http, optimade, pip-audit, python-keycloak, requests-toolbelt, rfc3161ng, -r requirements.txt, nomad-lab (pyproject.toml)
 requests-toolbelt==1.0.0  # via python-keycloak, -r requirements.txt
 rfc3161ng==2.1.3          # via -r requirements.txt, nomad-lab (pyproject.toml)
 rich==15.0.0              # via pip-audit
 rpds-py==2026.6.3         # via jsonschema, referencing, -r requirements.txt
-ruamel-yaml==0.19.1       # via jupyter-telemetry, monty, oauthenticator, -r requirements.txt
+ruamel-yaml==0.19.1       # via jupyter-telemetry, oauthenticator, -r requirements.txt, nomad-lab (pyproject.toml)
 ruff==0.16.4              # via nomad-lab (pyproject.toml)
 s3fs==2026.9.0            # via msglc, -r requirements.txt, nomad-lab (pyproject.toml)
-scipy==1.17.1 ; python_full_version < '3.12'  # via ase, pymatgen-core, -r requirements.txt, nomad-lab (pyproject.toml)
-scipy==1.18.1 ; python_full_version >= '3.12'  # via ase, pymatgen-core, -r requirements.txt, nomad-lab (pyproject.toml)
+scipy==1.17.1 ; python_full_version < '3.12'  # via ase, -r requirements.txt, nomad-lab (pyproject.toml)
+scipy==1.18.1 ; python_full_version >= '3.12'  # via ase, -r requirements.txt, nomad-lab (pyproject.toml)
 sentinels==1.1.1          # via mongomock, -r requirements.txt
 six==1.17.0               # via python-dateutil, rdflib, -r requirements.txt
 sniffio==1.3.1            # via elastic-transport, elasticsearch, -r requirements.txt
 sortedcontainers==2.4.0   # via cyclonedx-python-lib
 soupsieve==2.9.2          # via beautifulsoup4, -r requirements.txt
-spglib==2.7.0             # via matid, pymatgen-core, -r requirements.txt
+spglib==2.7.0             # via matid, -r requirements.txt
 sqlalchemy==2.0.52        # via alembic, jupyterhub, -r requirements.txt
 starlette==1.6.0          # via fastapi, -r requirements.txt, nomad-lab (pyproject.toml)
 structlog==26.1.0         # via -r requirements.txt, nomad-lab (pyproject.toml)
-sympy==1.14.0             # via pymatgen-core, -r requirements.txt
-tabulate==0.10.0          # via pymatgen-core, -r requirements.txt
 temporalio==1.32.0        # via -r requirements.txt, nomad-lab (pyproject.toml)
 tenacity==9.1.4           # via plotly, -r requirements.txt
 tifffile==2026.3.3 ; python_full_version < '3.12'  # via h5grove, -r requirements.txt
@@ -217,14 +208,13 @@ tifffile==2026.8.23 ; python_full_version >= '3.12'  # via h5grove, -r requireme
 tomli==2.4.1              # via coverage, pip-audit
 tomli-w==1.2.0            # via pip-audit
 tornado==6.5.10           # via jupyterhub, oauthenticator, -r requirements.txt
-tqdm==4.70.0              # via molid, pymatgen-core, -r requirements.txt
+tqdm==4.70.0              # via molid, -r requirements.txt
 traitlets==5.16.1         # via jupyter-telemetry, jupyterhub, oauthenticator, -r requirements.txt
 truststore==0.10.4 ; sys_platform != 'emscripten'  # via httpcore2, httpx2, -r requirements.txt
 types-protobuf==7.35.1.20260825  # via temporalio, -r requirements.txt
 typing-extensions==4.16.0  # via aiohttp, aiosignal, alembic, anyio, ase, beanie, cyclonedx-python-lib, elasticsearch, fastapi, fastapi-cache2, flexcache, flexparser, grpcio, h5grove, httpx2, jwcrypto, mypy, nexus-rpc, opentelemetry-api, opentelemetry-exporter-otlp-proto-grpc, opentelemetry-exporter-otlp-proto-http, opentelemetry-sdk, opentelemetry-semantic-conventions, pint, pydantic, pydantic-core, pytest-asyncio, referencing, spglib, sqlalchemy, starlette, temporalio, typing-inspection, -r requirements.txt
 typing-inspection==0.4.4  # via fastapi, pydantic, pydantic-settings, -r requirements.txt
 tzdata==2026.3            # via pandas, pendulum, -r requirements.txt
-uncertainties==3.2.3      # via pymatgen-core, -r requirements.txt
 unidecode==1.4.0          # via -r requirements.txt, nomad-lab (pyproject.toml)
 universal-pathlib==0.3.10  # via msglc, -r requirements.txt
 urllib3==2.8.0            # via botocore, docker, elastic-transport, elasticsearch7, requests, -r requirements.txt
