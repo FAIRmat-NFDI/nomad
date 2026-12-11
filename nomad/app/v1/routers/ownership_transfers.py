@@ -839,7 +839,7 @@ def list_ownership_transfers(
     ] = None,
     user: Annotated[
         User,
-        Depends(get_current_user([Scope.UPLOADS_READ], allow_anonymous=False)),
+        Depends(get_current_user([Scope.PROJECTS_READ], allow_anonymous=False)),
     ] = None,
 ):
     _ensure_supported_resource_type(resource_type)
@@ -880,7 +880,7 @@ def create_ownership_transfer(
         User,
         Depends(
             get_current_user(
-                [Scope.UPLOADS_READ, Scope.UPLOADS_WRITE],
+                [Scope.PROJECTS_READ, Scope.PROJECTS_WRITE],
                 allow_anonymous=False,
             )
         ),
@@ -909,7 +909,7 @@ def get_ownership_transfer(
     ] = 'upload',
     user: Annotated[
         User,
-        Depends(get_current_user([Scope.UPLOADS_READ], allow_anonymous=False)),
+        Depends(get_current_user([Scope.PROJECTS_READ], allow_anonymous=False)),
     ] = None,
 ):
     _ensure_supported_resource_type(resource_type)
@@ -938,7 +938,7 @@ def respond_to_ownership_transfer(
         User,
         Depends(
             get_current_user(
-                [Scope.UPLOADS_READ, Scope.UPLOADS_WRITE],
+                [Scope.PROJECTS_READ, Scope.PROJECTS_WRITE],
                 allow_anonymous=False,
             )
         ),
@@ -987,7 +987,7 @@ def cancel_ownership_transfer(
         User,
         Depends(
             get_current_user(
-                [Scope.UPLOADS_READ, Scope.UPLOADS_WRITE],
+                [Scope.PROJECTS_READ, Scope.PROJECTS_WRITE],
                 allow_anonymous=False,
             )
         ),

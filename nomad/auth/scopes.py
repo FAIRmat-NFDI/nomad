@@ -34,7 +34,7 @@ class Scope(StrEnum):
 
     where:
     - `resource` identifies a protected backend domain or API surface
-      (e.g. `datasets`, `uploads`, `users`).
+      (e.g. `datasets`, `projects`, `users`).
     - `action` identifies the permitted operation on that resource
       (e.g. `read`, `write`, `delete`, `run`).
     """
@@ -79,7 +79,7 @@ class Scope(StrEnum):
     # (e.g. by excluding `files:read` in `auth.unauthenticated_user_scopes`).
     # Does not prevent all file read access: files or file listings may still be
     # accessed via H5Grove (H5Web), NORTH (e.g. Jupyter), upload bundles/exports
-    # (controlled by `uploads:export`), and entry metadata / graph endpoints.
+    # (controlled by `projects:export`), and entry metadata / graph endpoints.
     FILES_READ = (
         'files:read',
         'Read and download raw files and raw directory listings.',
@@ -115,7 +115,16 @@ class Scope(StrEnum):
     # systems
     SYSTEMS_READ = ('systems:read', 'Read systems data.')
 
-    # uploads
+    # projects
+    PROJECTS_READ = ('projects:read', 'Read projects.')
+    PROJECTS_WRITE = ('projects:write', 'Create or update projects and their contents.')
+    PROJECTS_PUBLISH = ('projects:publish', 'Publish projects.')
+    PROJECTS_PROCESS = ('projects:process', 'Process projects.')
+    PROJECTS_ASSIGN_DOI = ('projects:assign_doi', 'Assign DOIs to projects.')
+    PROJECTS_EXPORT = ('projects:export', 'Export projects.')
+    PROJECTS_IMPORT = ('projects:import', 'Import projects.')
+
+    # Deprecated names retained for callers using Scope.UPLOADS_*.
     UPLOADS_READ = ('uploads:read', 'Read uploads.')
     UPLOADS_WRITE = ('uploads:write', 'Create or update uploads and upload contents.')
     UPLOADS_PUBLISH = ('uploads:publish', 'Publish uploads.')
@@ -153,19 +162,33 @@ class Scope(StrEnum):
 
     @classmethod
     def all_values(cls) -> set[str]:
-        """Return all concrete scope strings."""
-        return {scope.value for scope in cls}
+        """Return all canonical scope strings, excluding deprecated aliases."""
+        return {
+            scope.value for scope in cls if scope.value not in _LEGACY_SCOPE_ALIASES
+        }
 
 
 _LEGACY_SCOPE_ALIASES = {
-    'uploads_bundle:read': Scope.UPLOADS_EXPORT.value,
-    'uploads_bundle:write': Scope.UPLOADS_IMPORT.value,
+    Scope.UPLOADS_READ.value: Scope.PROJECTS_READ.value,
+    Scope.UPLOADS_WRITE.value: Scope.PROJECTS_WRITE.value,
+    Scope.UPLOADS_PUBLISH.value: Scope.PROJECTS_PUBLISH.value,
+    Scope.UPLOADS_PROCESS.value: Scope.PROJECTS_PROCESS.value,
+    Scope.UPLOADS_ASSIGN_DOI.value: Scope.PROJECTS_ASSIGN_DOI.value,
+    Scope.UPLOADS_EXPORT.value: Scope.PROJECTS_EXPORT.value,
+    Scope.UPLOADS_IMPORT.value: Scope.PROJECTS_IMPORT.value,
+    'uploads_bundle:read': Scope.PROJECTS_EXPORT.value,
+    'uploads_bundle:write': Scope.PROJECTS_IMPORT.value,
 }
+
+
+def resolve_scope_alias(scope: str) -> str:
+    """Return the canonical name of a deprecated scope, or the input unchanged."""
+    return _LEGACY_SCOPE_ALIASES.get(scope, scope)
 
 
 def resolve_scope_aliases(scopes: Iterable[str]) -> set[str]:
     """Map deprecated scope values to their current equivalents."""
-    return {_LEGACY_SCOPE_ALIASES.get(scope, scope) for scope in scopes}
+    return {resolve_scope_alias(scope) for scope in scopes}
 
 
 def _resolve_scopes(
@@ -199,7 +222,7 @@ def _resolve_scopes(
         scope = raw.strip()
         if not scope:
             continue
-        scope = _LEGACY_SCOPE_ALIASES.get(scope, scope)
+        scope = resolve_scope_alias(scope)
 
         scope_parts: list[str] = scope.split(':')
 
@@ -228,7 +251,14 @@ def _resolve_scopes(
             resolved_scopes |= known_scopes
             continue
 
-        if resource == '*' and action != '*':  # *:action
+        if scope == 'uploads:*':
+            # Keep the legacy wildcard limited to the original uploads permissions.
+            matches = {
+                current
+                for legacy, current in _LEGACY_SCOPE_ALIASES.items()
+                if legacy.startswith('uploads:')
+            }
+        elif resource == '*' and action != '*':  # *:action
             matches = {s for s in known_scopes if s.endswith(f':{action}')}
         else:  # resource:*
             matches = {s for s in known_scopes if s.startswith(f'{resource}:')}

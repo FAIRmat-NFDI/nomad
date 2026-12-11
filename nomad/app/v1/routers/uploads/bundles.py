@@ -113,7 +113,7 @@ _upload_bundle_response = (
 def get_upload_bundle(
     user: Annotated[
         User,
-        Depends(get_current_user([Scope.UPLOADS_EXPORT])),
+        Depends(get_current_user([Scope.PROJECTS_EXPORT])),
     ],
     upload_id: Annotated[str, Path(description='The unique id of the upload.')],
     export_options: Annotated[
@@ -178,7 +178,7 @@ async def post_upload_bundle(
         User,
         Depends(
             get_current_user(
-                [Scope.UPLOADS_IMPORT],
+                [Scope.PROJECTS_IMPORT],
                 allow_anonymous=False,
                 allow_upload_token=True,
             )

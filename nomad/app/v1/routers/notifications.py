@@ -112,7 +112,7 @@ async def _events(
 async def stream_notifications(
     request: Request,
     user: Annotated[
-        User, Depends(get_current_user([Scope.UPLOADS_READ], allow_anonymous=False))
+        User, Depends(get_current_user([Scope.PROJECTS_READ], allow_anonymous=False))
     ],
     source: Annotated[
         NotificationSourceFilter,

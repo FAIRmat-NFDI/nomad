@@ -22,6 +22,15 @@ graph TD
 
 ---
 
+## Project scope compatibility
+
+Use `projects:<action>` when creating PATs or configuring project permissions.
+Existing PATs and configuration using `uploads:<action>` remain valid for the
+same actions. Newly created and rotated PATs use the `projects:` names.
+
+`POST /api/v1/auth/pats` still accepts the deprecated `uploads:` names and
+returns the canonical `projects:` names in the created token's scope list.
+
 ## 2. Personal Access Tokens (PAT) Hexagonal Architecture
 
 To decouple the business logic from infrastructure implementation details, the PAT sub-domain is structured using the Hexagonal Architecture (Ports & Adapters) pattern:

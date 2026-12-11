@@ -400,7 +400,7 @@ async def post_upload(
         User,
         Depends(
             get_current_user(
-                [Scope.UPLOADS_WRITE], allow_anonymous=False, allow_upload_token=True
+                [Scope.PROJECTS_WRITE], allow_anonymous=False, allow_upload_token=True
             )
         ),
     ],
@@ -623,7 +623,7 @@ def delete_upload(
     ],
     user: Annotated[
         User,
-        Depends(get_current_user([Scope.UPLOADS_WRITE], allow_anonymous=False)),
+        Depends(get_current_user([Scope.PROJECTS_WRITE], allow_anonymous=False)),
     ],
     wait_for_processing: Annotated[
         bool,
@@ -685,7 +685,7 @@ def get_uploads(
     ],
     user: Annotated[
         User,
-        Depends(get_current_user([Scope.UPLOADS_READ], allow_anonymous=False)),
+        Depends(get_current_user([Scope.PROJECTS_READ], allow_anonymous=False)),
     ],
     roles: Annotated[
         list[UploadRole] | None,
@@ -756,7 +756,7 @@ def get_upload(
     upload_id: Annotated[
         str, Path(description='The unique id of the upload to retrieve.')
     ],
-    user: Annotated[User, Depends(get_current_user([Scope.UPLOADS_READ]))],
+    user: Annotated[User, Depends(get_current_user([Scope.PROJECTS_READ]))],
 ):
     """
     Fetches a specific upload by its upload_id.
@@ -786,7 +786,7 @@ def get_upload_entries(
     pagination: Annotated[
         EntryProcDataPagination, Depends(entry_proc_data_pagination_parameters)
     ],
-    user: Annotated[User, Depends(get_current_user([Scope.UPLOADS_READ]))],
+    user: Annotated[User, Depends(get_current_user([Scope.PROJECTS_READ]))],
 ):
     """
     Fetches the entries of a specific upload. Pagination is used to browse through the
@@ -864,7 +864,7 @@ def get_upload_entry(
     ],
     user: Annotated[
         User,
-        Depends(get_current_user([Scope.UPLOADS_READ], allow_anonymous=False)),
+        Depends(get_current_user([Scope.PROJECTS_READ], allow_anonymous=False)),
     ],
 ):
     """
@@ -903,7 +903,7 @@ async def post_upload_edit(
     upload_id: Annotated[str, Path(description='The unique id of the upload.')],
     user: Annotated[
         User,
-        Depends(get_current_user([Scope.UPLOADS_WRITE], allow_anonymous=False)),
+        Depends(get_current_user([Scope.PROJECTS_WRITE], allow_anonymous=False)),
     ],
     wait_for_processing: Annotated[
         bool,
@@ -983,7 +983,7 @@ def post_upload_included_entries(
     upload_id: Annotated[str, Path(description='The unique id of the upload.')],
     user: Annotated[
         User,
-        Depends(get_current_user([Scope.UPLOADS_WRITE], allow_anonymous=False)),
+        Depends(get_current_user([Scope.PROJECTS_WRITE], allow_anonymous=False)),
     ],
 ):
     user_id = getattr(user, 'user_id', None)
@@ -1039,7 +1039,7 @@ def post_upload_included_entries_validate(
     upload_id: Annotated[str, Path(description='The unique id of the upload.')],
     user: Annotated[
         User,
-        Depends(get_current_user([Scope.UPLOADS_WRITE], allow_anonymous=False)),
+        Depends(get_current_user([Scope.PROJECTS_WRITE], allow_anonymous=False)),
     ],
 ):
     """Validate query for included entries.
@@ -1098,7 +1098,7 @@ def get_upload_rawdir_path(
     pagination: Annotated[RawDirPagination, Depends(rawdir_pagination_parameters)],
     user: Annotated[
         User | None,
-        Depends(get_current_user([Scope.UPLOADS_READ, Scope.FILES_READ])),
+        Depends(get_current_user([Scope.PROJECTS_READ, Scope.FILES_READ])),
     ],
     include_entry_info: Annotated[
         bool,
@@ -1218,12 +1218,12 @@ def get_upload_raw(
     upload_id: Annotated[str, Path(description='The unique id of the upload.')],
     user: Annotated[
         User | None,
-        Depends(get_current_user([Scope.UPLOADS_READ, Scope.FILES_READ])),
+        Depends(get_current_user([Scope.PROJECTS_READ, Scope.FILES_READ])),
     ],
 ):
     """
     Download the existing .zip archive of a published upload's raw files. This endpoint
-    returns the entire archive and requires the `uploads:read` and `files:read` scopes.
+    returns the entire archive and requires the `projects:read` and `files:read` scopes.
     Use `/uploads/<upload_id>/raw/` to generate a .zip file on demand or filter its contents.
     """
 
@@ -1306,7 +1306,7 @@ def get_upload_raw_path(
     files_params: Annotated[Files, Depends(files_parameters)],
     user: Annotated[
         User | None,
-        Depends(get_current_user([Scope.UPLOADS_READ, Scope.FILES_READ])),
+        Depends(get_current_user([Scope.PROJECTS_READ, Scope.FILES_READ])),
     ],
     request: Request,
     offset: Annotated[
@@ -1356,7 +1356,7 @@ def get_upload_raw_path(
     """
     For the upload specified by `upload_id`, gets the raw file or directory content located
     at the given `path`. The data is zipped if `compress = true`.
-    Downloads require the `uploads:read` and `files:read` scopes.
+    Downloads require the `projects:read` and `files:read` scopes.
 
     It is possible to download both individual files and directories, but directories can
     only be downloaded if `compress = true`. When downloading a directory, it is also
@@ -1560,7 +1560,7 @@ async def put_upload_raw_path(
         User,
         Depends(
             get_current_user(
-                [Scope.UPLOADS_WRITE], allow_anonymous=False, allow_upload_token=True
+                [Scope.PROJECTS_WRITE], allow_anonymous=False, allow_upload_token=True
             )
         ),
     ],
@@ -1965,7 +1965,7 @@ def delete_upload_raw_path(
         User,
         Depends(
             get_current_user(
-                [Scope.UPLOADS_WRITE], allow_anonymous=False, allow_upload_token=True
+                [Scope.PROJECTS_WRITE], allow_anonymous=False, allow_upload_token=True
             )
         ),
     ],
@@ -2030,7 +2030,7 @@ def post_upload_raw_create_dir_path(
         User,
         Depends(
             get_current_user(
-                [Scope.UPLOADS_WRITE], allow_anonymous=False, allow_upload_token=True
+                [Scope.PROJECTS_WRITE], allow_anonymous=False, allow_upload_token=True
             )
         ),
     ],
@@ -2077,7 +2077,7 @@ def post_upload_raw_create_dir_path(
     responses=create_responses(_upload_or_path_not_found, _not_authorized_to_upload),
 )
 def get_upload_entry_archive_mainfile(
-    user: Annotated[User, Depends(get_current_user([Scope.UPLOADS_READ]))],
+    user: Annotated[User, Depends(get_current_user([Scope.PROJECTS_READ]))],
     upload_id: Annotated[str, Path(description='The unique id of the upload.')],
     mainfile: Annotated[
         str, Path(description="The mainfile path within the upload's raw files.")
@@ -2110,7 +2110,7 @@ def get_upload_entry_archive_mainfile(
 def get_upload_entry_archive(
     upload_id: Annotated[str, Path(description='The unique id of the upload.')],
     entry_id: Annotated[str, Path(description='The unique entry id.')],
-    user: Annotated[User, Depends(get_current_user([Scope.UPLOADS_READ]))],
+    user: Annotated[User, Depends(get_current_user([Scope.PROJECTS_READ]))],
 ):
     """
     For the upload specified by `upload_id`, gets the full archive of a single entry that

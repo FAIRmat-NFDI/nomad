@@ -166,7 +166,7 @@ def test_authenticated_missing_scope(
 ):
     patch_user_get(allowed_user)
 
-    patch_keycloak_result({Scope.UPLOADS_READ})
+    patch_keycloak_result({Scope.PROJECTS_READ})
 
     response = client.get('/api/v1/apps/entry-points', headers=auth_headers['user1'])
     assert response.status_code == 403
@@ -223,7 +223,7 @@ def test_external_app_h5grove(
 ):
     patch_user_get(allowed_user)
 
-    patch_keycloak_result({Scope.EXTERNAL_H5GROVE_READ, Scope.UPLOADS_READ})
+    patch_keycloak_result({Scope.EXTERNAL_H5GROVE_READ, Scope.PROJECTS_READ})
     url = '/h5grove/?upload_id=id_published&file=id_published_1&path=/&source=archive'
 
     response = client.get(url, headers=auth_headers['user1'])

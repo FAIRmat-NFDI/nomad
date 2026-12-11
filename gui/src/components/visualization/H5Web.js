@@ -20,7 +20,7 @@ const H5Web = ({source, ...props}) => {
     props.filename && (props.filename.includes('.yaml') || props.filename.includes('.yml'))
   )
   const canUseH5Grove = Boolean(isAuthenticated) || (
-    hasUnauthenticatedScope('uploads:read') &&
+    hasUnauthenticatedScope('projects:read') &&
     hasUnauthenticatedScope('external_h5grove:read')
   )
   if (!canUseH5Grove || (isYamlPointer && !canReadRawFiles(isAuthenticated))) {
