@@ -38,18 +38,18 @@ def test_scope_metadata():
     'scopes, expected',
     [
         pytest.param(
-            {'uploads:read', 'datasets:write', 'info:read'},
-            {'uploads:read', 'datasets:write', 'info:read'},
+            {'projects:read', 'datasets:write', 'info:read'},
+            {'projects:read', 'datasets:write', 'info:read'},
             id='no-wildcard',
         ),
         pytest.param(
             ['  uploads:read  ', '', '   ', '\n', 'info:read\t'],
-            {'uploads:read', 'info:read'},
+            {'projects:read', 'info:read'},
             id='whitespace-handling',
         ),
         pytest.param(
             {'uploads_bundle:read', 'uploads_bundle:write'},
-            {'uploads:export', 'uploads:import'},
+            {'projects:export', 'projects:import'},
             id='legacy-upload-bundle-aliases',
         ),
         pytest.param(
@@ -58,9 +58,22 @@ def test_scope_metadata():
             id='wildcard-all',
         ),
         pytest.param(
-            {'uploads:*'},
-            {s for s in Scope.all_values() if s.startswith('uploads:')},
+            {'projects:*'},
+            {s for s in Scope.all_values() if s.startswith('projects:')},
             id='wildcard-resource',
+        ),
+        pytest.param(
+            {'uploads:*'},
+            {
+                'projects:read',
+                'projects:write',
+                'projects:publish',
+                'projects:process',
+                'projects:assign_doi',
+                'projects:export',
+                'projects:import',
+            },
+            id='legacy-wildcard-resource',
         ),
         pytest.param(
             {'*:read'},
@@ -69,7 +82,7 @@ def test_scope_metadata():
         ),
         pytest.param(
             {'uploads:*', 'uploads:read', '*:read'},
-            {s for s in Scope.all_values() if s.startswith('uploads:')}
+            _resolve_scopes('uploads:*')
             | {s for s in Scope.all_values() if s.endswith(':read')},
             id='wildcards-deduplicate',
         ),
@@ -81,8 +94,14 @@ def test_resolve_scopes_valid(scopes, expected):
 
 def test_resolve_scope_aliases_for_existing_tokens():
     assert resolve_scope_aliases(
-        {'uploads_bundle:read', 'uploads_bundle:write', 'datasets:read'}
-    ) == {'uploads:export', 'uploads:import', 'datasets:read'}
+        {
+            'uploads_bundle:read',
+            'uploads_bundle:write',
+            'uploads:read',
+            'projects:read',
+            'datasets:read',
+        }
+    ) == {'projects:export', 'projects:import', 'projects:read', 'datasets:read'}
 
 
 @pytest.mark.parametrize(

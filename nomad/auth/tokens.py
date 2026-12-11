@@ -196,6 +196,7 @@ async def get_user_from_upload_token(upload_token: str | None) -> AuthResult | N
 
         user_id = str(uuid.UUID(bytes=payload_bytes))
         user = await User.a_get(user_id=user_id)
+        # Legacy upload tokens keep their original grants, not any future project scopes.
         return AuthResult(user, _resolve_scopes(['uploads:*']))
 
     except Exception:

@@ -31,7 +31,7 @@ describe('Anonymous raw file access', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
-    window.nomadEnv.unauthenticatedUserScopes = ['uploads:read']
+    window.nomadEnv.unauthenticatedUserScopes = ['projects:read']
     delete window.location
     window.location = { assign }
   })
@@ -51,8 +51,8 @@ describe('Anonymous raw file access', () => {
     expect(assign).not.toHaveBeenCalled()
   })
 
-  it('navigates directly when the deployment grants files:read', async () => {
-    window.nomadEnv.unauthenticatedUserScopes = ['uploads:read', 'files:read']
+  it.each(['projects:read', 'uploads:read'])('navigates directly with %s and files:read', async scope => {
+    window.nomadEnv.unauthenticatedUserScopes = [scope, 'files:read']
     render(<Download component={Button} rawFile url="uploads/project/raw/file.txt">
       Download file
     </Download>)
@@ -65,7 +65,7 @@ describe('Anonymous raw file access', () => {
   })
 
   it('reports a failed sign-in from the raw entry download menu', async () => {
-    window.nomadEnv.unauthenticatedUserScopes = ['files:read', 'uploads:read']
+    window.nomadEnv.unauthenticatedUserScopes = ['files:read', 'projects:read']
     mockKeycloak.login.mockRejectedValueOnce(new Error('Sign-in unavailable'))
     render(<EntryDownloadButton buttonProps={{ 'aria-label': 'Download menu' }} query={{}} />)
 
@@ -87,7 +87,7 @@ describe('Anonymous raw file access', () => {
   })
 
   it('loads an anonymous preview when the deployment grants files:read', async () => {
-    window.nomadEnv.unauthenticatedUserScopes = ['uploads:read', 'files:read']
+    window.nomadEnv.unauthenticatedUserScopes = ['projects:read', 'files:read']
     mockApi.get.mockResolvedValue({ fileContent: 'Public data' })
     render(<FilePreview uploadId="project" path="file.json" size={100} />)
 
@@ -96,7 +96,7 @@ describe('Anonymous raw file access', () => {
   })
 
   it('allows anonymous HDF5 previews via H5Web when files:read is excluded', () => {
-    window.nomadEnv.unauthenticatedUserScopes = ['uploads:read', 'external_h5grove:read']
+    window.nomadEnv.unauthenticatedUserScopes = ['projects:read', 'external_h5grove:read']
     render(<FilePreview uploadId="project" path="data.h5" size={100} />)
 
     expect(screen.getByText('H5Web viewer')).toBeVisible()
@@ -111,7 +111,7 @@ describe('Anonymous raw file access', () => {
   })
 
   it.each([401, 403])('prompts for sign-in when a preview returns %s', async status => {
-    window.nomadEnv.unauthenticatedUserScopes = ['uploads:read', 'files:read']
+    window.nomadEnv.unauthenticatedUserScopes = ['projects:read', 'files:read']
     mockApi.get.mockRejectedValue(Object.assign(new Error('Access denied'), { status }))
     render(<FilePreview uploadId="project" path="file.json" size={100} />)
 

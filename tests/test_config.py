@@ -27,7 +27,7 @@ import yaml
 from pydantic import BaseModel, SecretStr, ValidationError
 
 import nomad.config
-from nomad.auth.scopes import _resolve_scopes
+from nomad.auth.scopes import Scope, _resolve_scopes
 from nomad.config import CONFIG_ENV, load_config
 from nomad.config.models.config import (
     ActionAssets,
@@ -1100,6 +1100,27 @@ auth_scope_cases = [
         {'include': ['tokens:*'], 'exclude': ['tokens:*']},
         set(),
         id='equal-include-exclude_specific',
+    ),
+    pytest.param(
+        {'exclude': ['uploads:read']},
+        Scope.all_values() - {'projects:read'},
+        id='legacy-exclusion-from-default-all',
+    ),
+    pytest.param(
+        {'include': ['*:read'], 'exclude': ['uploads:read']},
+        {scope for scope in Scope.all_values() if scope.endswith(':read')}
+        - {'projects:read'},
+        id='legacy-exclusion-from-read-wildcard',
+    ),
+    pytest.param(
+        {'include': ['projects:read', 'files:read'], 'exclude': ['uploads:*']},
+        {'files:read'},
+        id='legacy-wildcard-excludes-canonical-scope',
+    ),
+    pytest.param(
+        {'include': ['uploads:read', 'files:read'], 'exclude': ['projects:read']},
+        {'files:read'},
+        id='canonical-exclusion-overrides-legacy-inclusion',
     ),
     pytest.param(
         {'include': [], 'exclude': ['tokens:*']},

@@ -102,7 +102,7 @@ open_file_with_error_fallback.__closure__[0].cell_contents = open_zipped_h5_file
 def check_user_access(
     upload_id: str,
     user: User = Depends(
-        get_current_user([Scope.UPLOADS_READ, Scope.EXTERNAL_H5GROVE_READ])
+        get_current_user([Scope.PROJECTS_READ, Scope.EXTERNAL_H5GROVE_READ])
     ),
 ):
     get_upload_with_read_access(upload_id, user, include_others=True)

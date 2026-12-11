@@ -130,7 +130,7 @@ _db_set_upload_doi_failed = (
 def post_upload_action_publish(
     user: Annotated[
         User,
-        Depends(get_current_user([Scope.UPLOADS_PUBLISH], allow_anonymous=False)),
+        Depends(get_current_user([Scope.PROJECTS_PUBLISH], allow_anonymous=False)),
     ],
     upload_id: Annotated[
         str,
@@ -282,7 +282,7 @@ def post_upload_action_process(
     ],
     user: Annotated[
         User,
-        Depends(get_current_user([Scope.UPLOADS_PROCESS], allow_anonymous=False)),
+        Depends(get_current_user([Scope.PROJECTS_PROCESS], allow_anonymous=False)),
     ],
 ):
     """
@@ -320,7 +320,7 @@ def post_upload_action_delete_entry_files(
     ],
     user: Annotated[
         User,
-        Depends(get_current_user([Scope.UPLOADS_WRITE], allow_anonymous=False)),
+        Depends(get_current_user([Scope.PROJECTS_WRITE], allow_anonymous=False)),
     ],
 ):
     """Deletes the files of the entries specified by the provided query."""
@@ -392,7 +392,7 @@ def post_upload_action_lift_embargo(
     ],
     user: Annotated[
         User,
-        Depends(get_current_user([Scope.UPLOADS_PUBLISH], allow_anonymous=False)),
+        Depends(get_current_user([Scope.PROJECTS_PUBLISH], allow_anonymous=False)),
     ],
 ):
     """Lifts the embargo of an upload."""
@@ -445,7 +445,7 @@ def stop_upload_processing(
     upload_id: Annotated[str, Path(description='The unique id of the upload.')],
     user: Annotated[
         User,
-        Depends(get_current_user([Scope.UPLOADS_PROCESS], allow_anonymous=False)),
+        Depends(get_current_user([Scope.PROJECTS_PROCESS], allow_anonymous=False)),
     ],
 ):
     """
@@ -488,7 +488,7 @@ def transfer_upload(
     ],
     user: Annotated[
         User,
-        Depends(get_current_user([Scope.UPLOADS_EXPORT], allow_anonymous=False)),
+        Depends(get_current_user([Scope.PROJECTS_EXPORT], allow_anonymous=False)),
     ],
 ):
     """
@@ -555,7 +555,7 @@ def assign_doi(
     upload_id: Annotated[str, Path(description='The unique id of the upload.')],
     user: Annotated[
         User,
-        Depends(get_current_user([Scope.UPLOADS_ASSIGN_DOI], allow_anonymous=False)),
+        Depends(get_current_user([Scope.PROJECTS_ASSIGN_DOI], allow_anonymous=False)),
     ],
 ):
     """

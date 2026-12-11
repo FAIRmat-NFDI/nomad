@@ -1,6 +1,6 @@
 import { hasUnauthenticatedScope } from '../config'
 
-export function canReadRawFiles(isAuthenticated, resourceScope = 'uploads:read') {
+export function canReadRawFiles(isAuthenticated, resourceScope = 'projects:read') {
   return Boolean(isAuthenticated) ||
     (hasUnauthenticatedScope(resourceScope) && hasUnauthenticatedScope('files:read'))
 }

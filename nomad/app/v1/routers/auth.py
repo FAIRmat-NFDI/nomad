@@ -106,6 +106,7 @@ async def _resolve_user_with_scopes(
     upload_token: str | None = None,
 ) -> User | None:
     """Resolve User/scopes from token and validate."""
+    required_scopes = resolve_scope_aliases(required_scopes)
     # Resolve user and extract scopes from (simple->keycloak->upload) token
     auth_result: AuthResult | None = None
 
@@ -179,7 +180,7 @@ async def _resolve_user_with_scopes(
         if (
             not allow_anonymous
             or config.auth.require_authentication
-            or not required_scopes.issubset(scopes)
+            or not required_scopes.issubset(resolve_scope_aliases(scopes))
         ):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
@@ -475,9 +476,10 @@ def create_pat_endpoint(
             metadata=request.metadata,
             expires_in_days=request.expires_in_days,
         )
-
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)
+        ) from e
 
 
 @router.post(
@@ -502,7 +504,7 @@ def rotate_pat_endpoint(
     Rotates an existing PAT.
 
     This revokes the old token and issues a new one,
-    copying the original metadata and calculating
+    copying the original metadata (with canonical scope names) and calculating
     a new expiration date based on the original token's lifespan.
 
     Raises:

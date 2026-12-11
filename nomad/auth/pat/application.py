@@ -25,7 +25,7 @@ from typing import Literal, NamedTuple
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from nomad.auth.scopes import Scope
+from nomad.auth.scopes import Scope, resolve_scope_alias
 from nomad.common import now
 from nomad.config import config
 
@@ -111,8 +111,9 @@ class PATService:
         metadata: PATCreationSpec,
         expires_in_days: int | None,
     ) -> PATCreationResult:
+        scopes = tuple(dict.fromkeys(map(resolve_scope_alias, metadata.scopes)))
         validate_creation(
-            scopes=metadata.scopes,
+            scopes=scopes,
             expires_in_days=expires_in_days,
             valid_scopes=Scope.all_values(),
             max_lifetime_days=int(config.auth.pat_max_lifetime)
@@ -136,7 +137,7 @@ class PATService:
             user_id=user_id,
             name=metadata.name,
             description=metadata.description,
-            scopes=tuple(metadata.scopes),
+            scopes=scopes,
             token_digest=secret.digest,
             expired_at=expires_at,
             created_at=current_time,

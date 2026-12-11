@@ -42,7 +42,7 @@ from nomad.config.models.config import ModeEnum
 from nomad.mongo.pat import PAT
 from tests.test_config import load_test_config
 
-DEFAULT_TEST_SCOPES: list[Scope] = [Scope.UPLOADS_READ]
+DEFAULT_TEST_SCOPES: list[Scope] = [Scope.PROJECTS_READ]
 
 
 @pytest.mark.parametrize('allow_pat', [True, False])
@@ -508,7 +508,7 @@ async def test_get_current_user_assume_auth_for_username(
         ),
         pytest.param(
             None,
-            ['uploads:read'],
+            ['projects:read'],
             False,
             True,
             None,
@@ -583,7 +583,7 @@ async def test_get_current_user_deleted_user_warning(mongo_function, monkeypatch
         user_id='deleted_user_123',
         name='Orphaned Token',
         token_digest=token_digest,
-        scopes=['uploads:read'],
+        scopes=['projects:read'],
     )
     pat.save()
     assert PAT.objects.filter(id=pat.id).count() == 1
@@ -632,10 +632,10 @@ async def test_scopes_anonymous_allowed_with_permission(monkeypatch):
 
     monkeypatch.setattr(
         'nomad.app.v1.routers.auth.config.auth.unauthenticated_user_scopes',
-        {'include': [Scope.UPLOADS_READ]},
+        {'include': [Scope.PROJECTS_READ]},
     )
 
-    dep = get_current_user(required_scopes=[Scope.UPLOADS_READ], allow_anonymous=True)
+    dep = get_current_user(required_scopes=[Scope.PROJECTS_READ], allow_anonymous=True)
 
     assert await dep() is None
 
@@ -648,10 +648,10 @@ async def test_scopes_anonymous_not_allowed(monkeypatch):
 
     monkeypatch.setattr(
         'nomad.app.v1.routers.auth.config.auth.unauthenticated_user_scopes',
-        {'include': [Scope.UPLOADS_READ]},
+        {'include': [Scope.PROJECTS_READ]},
     )
 
-    dep = get_current_user(required_scopes=[Scope.UPLOADS_READ], allow_anonymous=False)
+    dep = get_current_user(required_scopes=[Scope.PROJECTS_READ], allow_anonymous=False)
 
     with pytest.raises(HTTPException, match='Authentication required') as exc:
         await dep()
@@ -671,7 +671,7 @@ async def test_scopes_authenticated_missing_scope(
     patch_user_get(allowed_user)
     monkeypatch.setattr(
         'nomad.app.v1.routers.auth.get_user_from_keycloak_token',
-        lambda _token: AuthResult(allowed_user, {Scope.UPLOADS_READ}),
+        lambda _token: AuthResult(allowed_user, {Scope.PROJECTS_READ}),
     )
 
     dep = get_current_user(
@@ -722,7 +722,7 @@ async def test_scopes_simple_token_missing_scope(
 
     monkeypatch.setattr(
         'nomad.app.v1.routers.auth.get_user_from_simple_token',
-        AsyncMock(return_value=AuthResult(allowed_user, {Scope.UPLOADS_READ})),
+        AsyncMock(return_value=AuthResult(allowed_user, {Scope.PROJECTS_READ})),
     )
 
     dep = get_current_user(
@@ -771,11 +771,11 @@ async def test_scopes_upload_token_allows_uploads_read(
 
     monkeypatch.setattr(
         'nomad.app.v1.routers.auth.get_user_from_upload_token',
-        AsyncMock(return_value=AuthResult(allowed_user, {Scope.UPLOADS_READ})),
+        AsyncMock(return_value=AuthResult(allowed_user, {Scope.PROJECTS_READ})),
     )
 
     dep = get_current_user(
-        required_scopes=[Scope.UPLOADS_READ],
+        required_scopes=[Scope.PROJECTS_READ],
         allow_anonymous=False,
         allow_keycloak_token=False,
         allow_simple_token=False,
@@ -793,7 +793,7 @@ async def test_scopes_upload_token_missing_non_upload_scope(
 
     monkeypatch.setattr(
         'nomad.app.v1.routers.auth.get_user_from_upload_token',
-        AsyncMock(return_value=AuthResult(allowed_user, {Scope.UPLOADS_READ})),
+        AsyncMock(return_value=AuthResult(allowed_user, {Scope.PROJECTS_READ})),
     )
 
     dep = get_current_user(
@@ -848,8 +848,8 @@ async def test_resolve_user_anonymous_requires_auth(mockopen, monkeypatch):
 @pytest.mark.parametrize(
     ('required_scopes', 'should_raise'),
     [
-        pytest.param({'uploads:read'}, False, id='required-scope-present'),
-        pytest.param({'uploads:write'}, True, id='required-scope-missing'),
+        pytest.param({'projects:read'}, False, id='required-scope-present'),
+        pytest.param({'projects:write'}, True, id='required-scope-missing'),
     ],
 )
 @pytest.mark.asyncio
@@ -949,7 +949,7 @@ async def test_resolve_user_authenticated_authorized_uses_token_scopes(
     )
 
     resolved_user = await _resolve_user_with_scopes(
-        required_scopes={'uploads:read'},
+        required_scopes={'projects:read'},
         allow_anonymous=True,
         personal_access_token='fake-pat',
     )
@@ -969,19 +969,19 @@ async def test_resolve_user_authenticated_authorized_uses_token_scopes(
     [
         pytest.param(
             True,
-            {'uploads:read'},
+            {'projects:read'},
             True,
             id='reject-unauthorized-user',
         ),
         pytest.param(
             False,
-            {'uploads:read'},
+            {'projects:read'},
             False,
             id='fallback-to-unauthorized-user-scopes',
         ),
         pytest.param(
             False,
-            {'uploads:write'},
+            {'projects:write'},
             True,
             id='fallback-scopes-missing-required-scope',
         ),
@@ -1008,7 +1008,7 @@ async def test_resolve_user_authenticated_not_in_whitelist(
                 'require_authentication': True,
                 'reject_unauthorized_users': reject_unauthorized_users,
                 'authorized_users': authorized_users,
-                'unauthorized_user_scopes': {'include': ['uploads:read']},
+                'unauthorized_user_scopes': {'include': ['projects:read']},
             }
         },
         None,
@@ -1022,7 +1022,7 @@ async def test_resolve_user_authenticated_not_in_whitelist(
         username='bob',
         email='bob@example.com',
     )
-    pat = SimpleNamespace(user_id='user-id', scopes=['uploads:write'])
+    pat = SimpleNamespace(user_id='user-id', scopes=['projects:write'])
 
     monkeypatch.setattr(
         'nomad.app.v1.routers.auth.pat_service.authenticate',
@@ -1064,12 +1064,20 @@ async def test_resolve_user_authenticated_not_in_whitelist(
 # Tests for personal access token (PAT) endpoints
 
 
-def test_create_pat_success(client, auth_headers, mongo_function):
-    """Successful creation of a PAT."""
+@pytest.mark.parametrize(
+    'requested_scopes',
+    [
+        ['projects:read'],
+        ['uploads:read'],
+        ['uploads:read', 'projects:read'],
+    ],
+)
+def test_create_pat_success(client, auth_headers, mongo_function, requested_scopes):
+    """Successful creation stores canonical scopes even with deprecated input."""
     payload = {
         'metadata': {
             'name': 'API Test Token',
-            'scopes': ['uploads:read'],
+            'scopes': requested_scopes,
             'description': 'Created via test',
         },
         'expires_in_days': 30,
@@ -1085,7 +1093,7 @@ def test_create_pat_success(client, auth_headers, mongo_function):
     assert 'pat' in data
     assert data['pat']['name'] == 'API Test Token'
     assert data['pat']['description'] == 'Created via test'
-    assert data['pat']['scopes'] == ['uploads:read']
+    assert data['pat']['scopes'] == ['projects:read']
     assert data['pat']['revoked'] is False
 
     # Ensure token digest are dropped (only raw token)
@@ -1095,7 +1103,7 @@ def test_create_pat_success(client, auth_headers, mongo_function):
 @pytest.mark.parametrize(
     'resource_scope, path',
     [
-        ('uploads:read', 'uploads/id_published/raw'),
+        ('projects:read', 'uploads/id_published/raw'),
         ('entries:read', 'entries/id_01/raw'),
     ],
 )

@@ -77,7 +77,7 @@ def authenticate_pat(*args, **kwargs):
 
 
 DEFAULT_PAT_EXPIRES_IN_DAYS = 30
-DEFAULT_PAT_TEST_SCOPES = [Scope.UPLOADS_READ]
+DEFAULT_PAT_TEST_SCOPES = [Scope.PROJECTS_READ]
 DEFAULT_PAT_TEST_NAME = 'Test PAT'
 
 
@@ -95,7 +95,7 @@ def test_domain_record_lifecycle_at_expiry_boundary():
         user_id='user-id',
         name='domain token',
         description=None,
-        scopes=(Scope.UPLOADS_READ,),
+        scopes=(Scope.PROJECTS_READ,),
         token_digest=None,
         created_at=expiry - datetime.timedelta(days=1),
         expired_at=expiry,
@@ -118,7 +118,7 @@ def test_domain_record_revocation_takes_precedence_over_expiry():
         user_id='user-id',
         name='revoked token',
         description=None,
-        scopes=(Scope.UPLOADS_READ,),
+        scopes=(Scope.PROJECTS_READ,),
         token_digest=None,
         created_at=current_time - datetime.timedelta(days=2),
         expired_at=current_time - datetime.timedelta(days=1),
@@ -357,7 +357,8 @@ def test_create_rejects_token_invalid_scope(mongo_function):
 # Test `rotate`
 
 
-def test_rotate_basic_success(mongo_function):
+@pytest.mark.parametrize('stored_scope', ['projects:read', 'uploads:read'])
+def test_rotate_basic_success(mongo_function, stored_scope):
     """
     Test the success path:
     1. Old token is revoked.
@@ -372,6 +373,7 @@ def test_rotate_basic_success(mongo_function):
     )
     original_id = original_res.pat.id
     original_secret = original_res.raw_token
+    PAT.objects(id=original_id).update_one(set__scopes=[stored_scope])
 
     # Rotate
     new_res = rotate_pat(user_id=user_id, pat_id=str(original_id))
@@ -1627,13 +1629,13 @@ def test_in_memory_create_enforces_max_active_tokens():
     service = PATService(repository=repo, clock=lambda: fixed_time)
 
     user_id = 'user_in_memory'
-    metadata = PATCreationSpec(name='Token 1', scopes=[Scope.UPLOADS_READ])
+    metadata = PATCreationSpec(name='Token 1', scopes=[Scope.PROJECTS_READ])
 
     # We can create up to config.auth.pat_max_active_per_user (default is 10)
     for i in range(config.auth.pat_max_active_per_user):
         service.create(
             user_id=user_id,
-            metadata=PATCreationSpec(name=f'Token_{i}', scopes=[Scope.UPLOADS_READ]),
+            metadata=PATCreationSpec(name=f'Token_{i}', scopes=[Scope.PROJECTS_READ]),
             expires_in_days=10,
         )
 
@@ -1650,7 +1652,7 @@ def test_in_memory_rotate_concurrent_revocation_failure():
     user_id = 'user_in_memory'
     result = service.create(
         user_id=user_id,
-        metadata=PATCreationSpec(name='RotateMe', scopes=[Scope.UPLOADS_READ]),
+        metadata=PATCreationSpec(name='RotateMe', scopes=[Scope.PROJECTS_READ]),
         expires_in_days=10,
     )
     token_id = result.pat.id
@@ -1673,7 +1675,7 @@ def test_in_memory_token_digest_redacted():
     user_id = 'user_in_memory'
     result = service.create(
         user_id=user_id,
-        metadata=PATCreationSpec(name='SecretToken', scopes=[Scope.UPLOADS_READ]),
+        metadata=PATCreationSpec(name='SecretToken', scopes=[Scope.PROJECTS_READ]),
         expires_in_days=10,
     )
 
@@ -1694,17 +1696,17 @@ def test_in_memory_list_owned_filters_and_ordering():
     user_id = 'user_search'
     service.create(
         user_id=user_id,
-        metadata=PATCreationSpec(name='Alpha Token', scopes=[Scope.UPLOADS_READ]),
+        metadata=PATCreationSpec(name='Alpha Token', scopes=[Scope.PROJECTS_READ]),
         expires_in_days=10,
     )
     res_beta = service.create(
         user_id=user_id,
-        metadata=PATCreationSpec(name='Beta Token', scopes=[Scope.UPLOADS_READ]),
+        metadata=PATCreationSpec(name='Beta Token', scopes=[Scope.PROJECTS_READ]),
         expires_in_days=20,
     )
     service.create(
         user_id=user_id,
-        metadata=PATCreationSpec(name='Gamma Token', scopes=[Scope.UPLOADS_READ]),
+        metadata=PATCreationSpec(name='Gamma Token', scopes=[Scope.PROJECTS_READ]),
         expires_in_days=30,
     )
 
