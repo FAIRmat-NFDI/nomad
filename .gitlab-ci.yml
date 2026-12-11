@@ -143,6 +143,15 @@ python linting:
       codequality: gl-code-quality-report.json
     expire_in: never
 
+reuse linting:
+  image:
+    name: fsfe/reuse:latest
+    entrypoint: [""]
+  script:
+    - reuse lint
+  rules:
+    - allow_failure: true
+
 python package clean up:
   stage: test
   image: ${CI_REGISTRY_IMAGE}/dev_python:${DOCKER_TAG}

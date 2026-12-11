@@ -2,6 +2,10 @@
 
 See also the more detailed [contributing guide](https://docs.nomad-lab.eu/howto/develop/contrib.html) in the documentation.
 
+Run `python3 scripts/check_licenses.py` to check copyright and license metadata and
+get fix instructions. Install REUSE with `pipx install reuse` if needed.
+See `--help` for options.
+
 We maintain two git repositories that you can contribute to. The default choice for
 external contributors should be the [GitHub project](https://github.com/FAIRmat-NFDI/nomad)
 project. Please you the normal [GitHub-Flow](https://docs.github.com/get-started/quickstart/github-flow) targeting the `develop` branch.
