@@ -1,4 +1,3 @@
-
 # Only include git folder of the main repository
 **/.git
 !.git/

@@ -1,20 +1,6 @@
+# SPDX-FileCopyrightText: The NOMAD Authors <support@nomad-lab.eu>
 #
-# Copyright The NOMAD Authors.
-#
-# This file is part of NOMAD. See https://nomad-lab.eu for further info.
-#
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
-#
-#     http://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
-#
+# SPDX-License-Identifier: Apache-2.0
 
 from collections import OrderedDict
 from enum import StrEnum
@@ -311,8 +297,8 @@ def get_entry_raw_file(
             ),
         ),
     ],
-    format: Annotated[  # type: ignore[valid-type]
-        FormatEnum,
+    format: Annotated[
+        FormatEnum,  # type: ignore[valid-type]
         Query(
             description=f"""The file format for the system. The following formats are supported:
 
@@ -323,8 +309,8 @@ Here is a brief rundown of the different features each format supports:
 {format_features}"""
         ),
     ] = 'cif',
-    wrap_mode: Annotated[  # type: ignore[valid-type]
-        WrapModeEnum,
+    wrap_mode: Annotated[
+        WrapModeEnum,  # type: ignore[valid-type]
         Query(
             description=f"""Determines how to handle atomic positions for the requested system. The available options are:
 

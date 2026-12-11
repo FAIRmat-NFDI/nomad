@@ -1,0 +1,174 @@
+version = 1
+
+[[annotations]]
+path = [
+    "*",
+    ".github/workflows/push-pr-to-gitlab.yaml",
+    ".vscode/*.json",
+    "examples/archive/custom_data.archive.yaml",
+    "examples/data/cow_tutorial/README.md",
+    "examples/data/cow_tutorial/Tutorial.ipynb",
+    "examples/data/cow_tutorial/nomad-countries/pyproject.toml",
+    "examples/data/cow_tutorial/nomad-countries/src/nomad_countries/**/*.py",
+    "examples/docs/basic_schema/data.archive.yaml",
+    "examples/docs/basic_schema/package.archive.yaml",
+    "examples/docs/inheritance/**",
+    "examples/docs/references/**",
+    "examples/docs/workflows/**",
+    "examples/eln/**",
+    "examples/uploading/external_project_upload/example.zip",
+    "gui/.env.development",
+    "gui/.eslintrc.js",
+    "gui/babel.config.json",
+    "gui/craco.config.js",
+    "gui/globalSetup.js",
+    "gui/package.json",
+    "gui/postinstall.js",
+    "gui/public/favicon-hres.png",
+    "gui/public/favicon.ico",
+    "gui/public/favicon.png",
+    "gui/public/index.html",
+    "gui/public/main.css",
+    "gui/public/manifest.json",
+    "gui/public/nomad-oasis.png",
+    "gui/public/nomad-text.png",
+    "gui/public/nomad-wo-text-hres.png",
+    "gui/public/nomad.afdesign",
+    "gui/public/nomad.png",
+    "gui/src/CSSStub.js",
+    "gui/src/components/FileSignIn.js",
+    "gui/src/components/RawFileAccess.spec.js",
+    "gui/src/components/YouTubeEmbed.js",
+    "gui/src/components/about.afdesign",
+    "gui/src/components/archive/H5WebSectionView.js",
+    "gui/src/components/archive/Overview.js",
+    "gui/src/components/archive/PlotlyFigure.js",
+    "gui/src/components/archive/XYPlot.js",
+    "gui/src/components/entry/ArchiveLogView.spec.js",
+    "gui/src/components/plotting/dummy_data.json",
+    "gui/src/components/plotting/template.js",
+    "gui/src/components/rawFileAccess.js",
+    "gui/src/components/units/useDisplayUnit.js",
+    "gui/src/components/uploads/CreateEntry.js",
+    "gui/src/components/uploads/InviteUserDialog.js",
+    "gui/src/components/uploads/NorthTools.js",
+    "gui/src/components/uploads/TransferUploadDialog.js",
+    "gui/src/components/uploads/memberUtils.js",
+    "gui/src/components/utils/apiUtils.js",
+    "gui/src/components/visualization/H5Web.css",
+    "gui/src/components/visualization/H5Web.js",
+    "gui/src/defaultApp.js",
+    "gui/src/images/**",
+    "gui/src/index.css",
+    "gui/src/parserMetadata.json",
+    "gui/src/wdyr.js",
+    "gui/tests/**",
+    "gui/workbox.config.js",
+    "gui/yarn.lock",
+    "nomad/app/optimade/optimade_config.json",
+    "nomad/auth/context.md",
+    "nomad/config/defaults.yaml",
+    "nomad/layouts/definitions/**",
+    "nomad/metainfo/README.md",
+    "nomad/metainfo/templates/package.j2",
+    "nomad/normalizing/data/top_50k_material_ids.json",
+    "nomad/parsing/metadata.yaml",
+    "nomad/parsing/random_template.json",
+    "scripts/**",
+    "tests/states/archives/dft.json",
+]
+SPDX-FileCopyrightText = ["The NOMAD Authors <support@nomad-lab.eu>"]
+SPDX-License-Identifier = ["Apache-2.0"]
+
+[[annotations]]
+path = [
+    "gui/src/components/plotting/light.json",
+    "nomad/plots/dark.json",
+    "nomad/plots/light.json",
+]
+SPDX-FileCopyrightText = ["2021 Plotly, Inc", "The NOMAD Authors <support@nomad-lab.eu>"]
+SPDX-License-Identifier = ["Apache-2.0 AND MIT"]
+
+[[annotations]]
+path = [
+    "gui/src/elementData.json",
+]
+SPDX-FileCopyrightText = ["Bowserinator and contributors", "Wikipedia contributors"]
+SPDX-License-Identifier = ["CC-BY-SA-3.0"]
+
+[[annotations]]
+path = [
+    "gui/public/pace.css",
+]
+SPDX-FileCopyrightText = ["2013 HubSpot, Inc.", "The NOMAD Authors <support@nomad-lab.eu>"]
+SPDX-License-Identifier = ["Apache-2.0 AND MIT"]
+
+[[annotations]]
+path = [
+    "gui/public/tinymce/**",
+]
+SPDX-FileCopyrightText = ["Tiny Technologies, Inc."]
+SPDX-License-Identifier = ["LGPL-2.1-only"]
+
+[[annotations]]
+path = [
+    "gui/public/tinymce/license.txt",
+]
+precedence = "override"
+SPDX-FileCopyrightText = ["1991, 1999 Free Software Foundation, Inc."]
+SPDX-License-Identifier = ["LicenseRef-GNU-License-Text"]
+
+[[annotations]]
+path = [
+    "gui/public/tinymce/skins/content/nomadPreview/*.css",
+    "gui/public/tinymce/skins/ui/nomad/skin.css",
+    "gui/public/tinymce/skins/ui/nomad/skin.min.css",
+    "gui/public/tinymce/skins/ui/nomadPreview/*.css",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["The NOMAD Authors <support@nomad-lab.eu>"]
+SPDX-License-Identifier = ["LGPL-2.1-only"]
+
+[[annotations]]
+path = [
+    "gui/public/vendor/pace.min.js",
+    "gui/public/vendor/pace.min.js.LICENSE",
+]
+SPDX-FileCopyrightText = ["2013 HubSpot, Inc."]
+SPDX-License-Identifier = ["MIT"]
+
+[[annotations]]
+path = [
+    "gui/public/vendor/tex-mml-chtml.js",
+]
+SPDX-FileCopyrightText = ["2009-2022 The MathJax Consortium", "2013 Google Inc.", "2014-2022 Volker Sorge"]
+SPDX-License-Identifier = ["Apache-2.0"]
+
+[[annotations]]
+path = [
+    "gui/public/vendor/tex-mml-chtml.js.NOTICE",
+]
+SPDX-FileCopyrightText = ["2014-2018 Volker Sorge"]
+SPDX-License-Identifier = ["Apache-2.0"]
+
+[[annotations]]
+path = [
+    ".dockerignore",
+    ".gitignore",
+]
+SPDX-FileCopyrightText = ["GitHub gitignore contributors", "The NOMAD Authors <support@nomad-lab.eu>"]
+SPDX-License-Identifier = ["Apache-2.0 AND CC0-1.0"]
+
+[[annotations]]
+path = [
+    ".vscode/javascript.json.code-snippets",
+]
+SPDX-FileCopyrightText = ["Microsoft Corporation", "The NOMAD Authors <support@nomad-lab.eu>"]
+SPDX-License-Identifier = ["Apache-2.0 AND MIT"]
+
+[[annotations]]
+path = [
+    "gui/README.md",
+]
+SPDX-FileCopyrightText = ["2013-present, Facebook, Inc."]
+SPDX-License-Identifier = ["MIT"]

@@ -1,3 +1,13 @@
+# SPDX-FileCopyrightText: 2012 Hernan E. Grecco and contributors
+# SPDX-FileCopyrightText: 2013,2019 Pint Authors
+# SPDX-FileCopyrightText: The NOMAD Authors <support@nomad-lab.eu>
+#
+# SPDX-License-Identifier: Apache-2.0 AND BSD-3-Clause
+#
+# Pint definitions with NOMAD adaptations:
+# https://github.com/hgrecco/pint/tree/0.15/pint
+# https://github.com/hgrecco/pint/blob/0.15/LICENSE
+
 # Default Pint constants definition file
 # Based on the International System of Units
 # Language: english
