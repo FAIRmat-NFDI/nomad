@@ -11,7 +11,7 @@ import re
 from typing import TypeAlias, cast
 
 from fastapi import HTTPException
-from msglc.reader import LazyDict, LazyList, LazyReader
+from nomad_ext.archive.reader import LazyDict, LazyList, LazyReader
 
 from nomad import utils
 from nomad.metainfo import (

@@ -979,7 +979,7 @@ def integrity(
     not_preferred_suffix,
     check_all_entries,
 ):
-    from msglc import LazyWriter
+    from nomad_ext.archive import LazyWriter, is_archive_magic
 
     from nomad.app.v1.models import MetadataPagination, MetadataRequired
     from nomad.files import PublicUploadFiles, StagingUploadFiles
@@ -1131,7 +1131,7 @@ def integrity(
 
         def _check_magic(path) -> bool:
             with open(path, 'rb') as f:
-                return LazyWriter.magic != f.read(LazyWriter.magic_len())
+                return not is_archive_magic(f.read(LazyWriter.magic_len()))
 
         if upload.published:
             upload_files = PublicUploadFiles(upload.upload_id)

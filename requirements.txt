@@ -17,11 +17,11 @@ async-generator==1.10     # via jupyterhub
 attrs==26.1.0             # via aiohttp, jsonschema, referencing
 beanie==2.2.0             # via nomad-lab (pyproject.toml)
 beautifulsoup4==4.12.3    # via nomad-lab (pyproject.toml)
-bitarray==3.10.1          # via msglc, nomad-lab (pyproject.toml)
+bitarray==3.10.1          # via nomad-ext, nomad-lab (pyproject.toml)
 blinker==1.9.0            # via nomad-lab (pyproject.toml)
 botocore==1.43.56         # via aiobotocore
 cachetools==7.1.7         # via nomad-lab (pyproject.toml)
-cbor2==6.1.4              # via msglc
+cbor2==6.1.4              # via nomad-ext
 certifi==2026.7.22        # via elastic-transport, elasticsearch7, httpcore, httpx, requests
 certipy==0.2.3            # via jupyterhub
 cffi==2.1.1 ; platform_python_implementation != 'PyPy'  # via cryptography
@@ -48,7 +48,7 @@ flexcache==0.3            # via pint
 flexparser==0.4           # via pint
 fonttools==4.63.0         # via matplotlib
 frozenlist==1.8.0         # via aiohttp, aiosignal
-fsspec==2026.9.0          # via s3fs, universal-pathlib, nomad-lab (pyproject.toml)
+fsspec==2026.9.0          # via nomad-ext, s3fs, universal-pathlib, nomad-lab (pyproject.toml)
 googleapis-common-protos==1.75.1  # via opentelemetry-exporter-otlp-proto-grpc, opentelemetry-exporter-otlp-proto-http
 greenlet==3.5.5 ; platform_machine == 'AMD64' or platform_machine == 'WIN32' or platform_machine == 'aarch64' or platform_machine == 'amd64' or platform_machine == 'ppc64le' or platform_machine == 'win32' or platform_machine == 'x86_64'  # via sqlalchemy
 grpcio==1.83.0            # via opentelemetry-exporter-otlp-proto-grpc
@@ -86,12 +86,12 @@ matplotlib==3.11.1        # via ase
 molid==0.8.5              # via nomad-lab (pyproject.toml)
 mongoengine==0.29.3       # via nomad-lab (pyproject.toml)
 mongomock==4.3.0          # via optimade
-msglc==260825             # via nomad-lab (pyproject.toml)
-msgpack==1.2.1            # via msglc
-msgspec==0.21.1           # via msglc
+msgpack==1.2.1            # via nomad-ext
+msgspec==0.21.1           # via nomad-ext
 multidict==6.7.1          # via aiobotocore, aiohttp, yarl
 networkx==3.6.1           # via matid
 nexus-rpc==1.4.0          # via temporalio
+nomad-ext==0.1.0          # via nomad-lab (pyproject.toml)
 numpy==2.4.6 ; python_full_version < '3.12'  # via ase, contourpy, h5grove, h5py, matid, matplotlib, pandas, scipy, spglib, tifffile, xarray, nomad-lab (pyproject.toml)
 numpy==2.5.2 ; python_full_version >= '3.12'  # via ase, contourpy, h5grove, h5py, matid, matplotlib, pandas, scipy, spglib, tifffile, xarray, nomad-lab (pyproject.toml)
 oauthenticator==17.4.0    # via nomad-lab (pyproject.toml)
@@ -155,7 +155,7 @@ requests-toolbelt==1.0.0  # via python-keycloak
 rfc3161ng==2.1.3          # via nomad-lab (pyproject.toml)
 rpds-py==2026.6.3         # via jsonschema, referencing
 ruamel-yaml==0.19.1       # via jupyter-telemetry, oauthenticator, nomad-lab (pyproject.toml)
-s3fs==2026.9.0            # via msglc, nomad-lab (pyproject.toml)
+s3fs==2026.9.0            # via nomad-lab (pyproject.toml)
 scipy==1.17.1 ; python_full_version < '3.12'  # via ase, nomad-lab (pyproject.toml)
 scipy==1.18.1 ; python_full_version >= '3.12'  # via ase, nomad-lab (pyproject.toml)
 sentinels==1.1.1          # via mongomock
@@ -179,7 +179,7 @@ typing-extensions==4.16.0  # via aiohttp, aiosignal, alembic, anyio, ase, beanie
 typing-inspection==0.4.4  # via fastapi, pydantic, pydantic-settings
 tzdata==2026.3            # via pandas, pendulum
 unidecode==1.4.0          # via nomad-lab (pyproject.toml)
-universal-pathlib==0.3.10  # via msglc
+universal-pathlib==0.3.10  # via nomad-ext
 urllib3==2.8.0            # via botocore, docker, elastic-transport, elasticsearch7, requests
 uvicorn==0.52.4           # via fastapi-cache2, h5grove, nomad-lab (pyproject.toml)
 uvloop==0.22.1 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'  # via uvicorn

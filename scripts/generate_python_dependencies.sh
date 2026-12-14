@@ -28,8 +28,13 @@ uv pip compile -U --universal -p 3.11 --annotation-style=line \
     pyproject.toml
 
 # Compile requirements for the CI installation.
+# The plugins depend on the released nomad-lab, which up to 2.0.x requires msglc.
+# nomad-lab now uses nomad-ext instead, so msglc is left out to make CI fail on any
+# remaining msglc import. Remove --no-emit-package once the released nomad-lab no
+# longer requires msglc.
 uv pip compile --universal -p 3.11 --annotation-style=line \
     --output-file=requirements-plugins.txt \
     --unsafe-package nomad-lab \
+    --no-emit-package msglc \
     -c requirements-dev.txt \
     test_plugins.txt

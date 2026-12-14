@@ -52,7 +52,7 @@ import yaml
 from fsspec import AbstractFileSystem
 from fsspec.implementations.local import LocalFileSystem
 from h5py import File
-from msglc.reader import LazyItem, LazyReader
+from nomad_ext.archive.reader import LazyItem, LazyReader
 from upath import UPath
 
 from nomad import datamodel, utils

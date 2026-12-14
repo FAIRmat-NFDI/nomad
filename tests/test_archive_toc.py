@@ -5,7 +5,7 @@
 import io
 
 import pytest
-from msglc import FileInfo, LazyReader, combine, dump
+from nomad_ext.archive import FileInfo, LazyReader, combine, dump
 
 from nomad.archive.utils import read_archive, to_json, v2_magic, write_archive
 from nomad.files.archive_toc import ArchiveTocIndex, build_archive_toc_index
