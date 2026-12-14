@@ -7,7 +7,14 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import TYPE_CHECKING, BinaryIO
 
-from msglc import FileInfo, LazyReader, LazyWriter, combine, dump
+from nomad_ext.archive import (
+    FileInfo,
+    LazyReader,
+    LazyWriter,
+    combine,
+    dump,
+    is_archive_magic,
+)
 
 if TYPE_CHECKING:
     from typing import Any
@@ -29,7 +36,8 @@ def check_archive_version(file_or_path: str | BinaryIO) -> int:
         magic = file_or_path.read(magic_len)
         file_or_path.seek(0)
 
-    if magic.startswith(LazyWriter.magic):
+    # v3 archives start with either `ARCHIVE_MAGIC` or the msglc `LEGACY_ARCHIVE_MAGIC`
+    if is_archive_magic(magic[: LazyWriter.magic_len()]):
         return 3
     if magic.startswith(v2_magic):
         return 2

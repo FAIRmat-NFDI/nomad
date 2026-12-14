@@ -12,8 +12,8 @@ from types import MappingProxyType
 from typing import BinaryIO
 
 import msgpack
-from msglc.codec import CBORCodec, MsgspecCodec
-from msglc.writer import LazyWriter
+from nomad_ext.archive.codec import CBORCodec, MsgspecCodec
+from nomad_ext.archive.writer import LazyWriter
 
 from nomad.archive.utils import check_archive_version
 

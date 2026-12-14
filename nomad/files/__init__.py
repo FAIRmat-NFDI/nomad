@@ -50,7 +50,7 @@ from .uploads import (
     _zip_cache,
     clear_index_caches,
 )
-from msglc.reader import LazyReader
+from nomad_ext.archive.reader import LazyReader
 from .index_cache import object_identity
 
 __all__ = [

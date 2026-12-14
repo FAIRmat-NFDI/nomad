@@ -11,7 +11,7 @@ from contextlib import nullcontext
 from types import SimpleNamespace
 
 import pytest
-from msglc import FileInfo, combine
+from nomad_ext.archive import FileInfo, combine
 
 from nomad import search, utils
 from nomad.archive.utils import read_archive, to_json, write_archive

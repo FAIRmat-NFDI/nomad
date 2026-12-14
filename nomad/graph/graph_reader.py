@@ -19,7 +19,7 @@ import orjson
 from cachetools import TTLCache
 from fastapi import HTTPException
 from mongoengine import Q
-from msglc.reader import LazyDict, LazyList, LazyReader
+from nomad_ext.archive.reader import LazyDict, LazyList, LazyReader
 from pydantic import ValidationError
 
 from nomad import utils

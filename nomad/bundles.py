@@ -13,7 +13,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
 from fastapi import HTTPException, status
-from msglc import FileInfo, combine
+from nomad_ext.archive import FileInfo, combine
 from packaging import version
 
 from nomad import datamodel, search, utils
@@ -274,7 +274,7 @@ class BundleExporter:
         schema_references: dict[str, str],
     ) -> StreamedFile:
         """Rewrite entries as they are combined with schemas into a disk-backed archive."""
-        # msglc accepts a file path, but not a SpooledTemporaryFile object.
+        # nomad_ext.archive.combine accepts a file path, but not a SpooledTemporaryFile object.
         output = tempfile.NamedTemporaryFile(mode='w+b', dir=config.fs.tmp)
 
         def archive_entries():

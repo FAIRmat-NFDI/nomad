@@ -208,7 +208,7 @@ def load_config(files: list[str] | None = None) -> Config:
     del config_final['plugins']
 
     validated = Config.model_validate(config_final)
-    validated.archive.initialize()
+    validated.archive.initialize(tmp_dir=validated.fs.tmp)
 
     # initialize potential remote fs to fail early if misconfigured
     validated.fs.public_fs.target_fs  # noqa

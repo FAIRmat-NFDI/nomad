@@ -5482,14 +5482,14 @@ def test_m_def_format_short_with_explicit_m_def(user1, custom_data):
 
 
 def test_archive_reader_filtered_v3_lazy_reader():
-    """Regression test: v3 combined archives return msglc.LazyReader for entry archives.
+    """Regression test: v3 combined archives return nomad_ext.archive.LazyReader for entry archives.
 
     Ensure ArchiveReader respects include/exclude filters on LazyReader and does
     not treat it as a primitive value that gets copied wholesale.
     """
     from io import BytesIO
 
-    from msglc import FileInfo, LazyReader, combine, dump
+    from nomad_ext.archive import FileInfo, LazyReader, combine, dump
 
     target = BytesIO()
 

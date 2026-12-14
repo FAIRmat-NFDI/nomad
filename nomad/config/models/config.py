@@ -15,8 +15,9 @@ from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
 
 from fsspec import AbstractFileSystem, filesystem
 from fsspec.implementations.local import LocalFileSystem
-from msglc.config import config as msglc_config
-from msglc.config import configure
+from nomad_ext.archive import ARCHIVE_MAGIC, LEGACY_ARCHIVE_MAGIC
+from nomad_ext.archive.config import config as archive_config
+from nomad_ext.archive.config import configure
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -1070,9 +1071,9 @@ artifact HEADs are repeated. Disk files are shared by all workers on the node.""
 
     def ensure_buffer_size(self):
         if self.protocol == 's3':
-            if msglc_config.read_buffer_size < 5 * 2**20:
+            if archive_config.read_buffer_size < 5 * 2**20:
                 configure(read_buffer_size=5 * 2**20)
-            if msglc_config.write_buffer_size < 5 * 2**20:
+            if archive_config.write_buffer_size < 5 * 2**20:
                 configure(write_buffer_size=5 * 2**20)
 
     @property
@@ -2325,10 +2326,25 @@ class Archive(ConfigBaseModel):
         To identify numerical lists.
         """,
     )
+    write_legacy_magic: bool = Field(
+        True,
+        description="""
+        If True, new archives start with the magic bytes of the msglc library
+        (`msglc-2024`), which earlier NOMAD versions require. If False, they start with
+        `nomad-archive-v3`. Archives with either magic can always be read. Only set this
+        to False once no NOMAD version that has to read the archives depends on msglc.
+        This includes older workers during a rolling update, rollbacks, and NOMAD Oasis
+        instances that import bundles from this installation.
+        """,
+    )
 
-    def initialize(self):
+    def initialize(self, tmp_dir: str | None = None):
         """
-        Pass corresponding configurations to the storage layer via msglc.
+        Pass corresponding configurations to the archive storage layer (`nomad_ext.archive`).
+
+        Arguments:
+            tmp_dir: Directory for temporary files created while writing archives,
+                usually `config.fs.tmp`. It is created on first use if it does not exist.
         """
         configure(
             small_obj_optimization_threshold=self.small_obj_optimization_threshold,
@@ -2342,9 +2358,11 @@ class Archive(ConfigBaseModel):
             disable_gc=False,
             # we only deal with data 100% comply with JSON specification
             # disable extended types to improve performance
-            has_numpy=False,
             has_set=False,
             has_tuple=False,
+            tmp_dir=tmp_dir,
+            # always set explicitly: the magic is global and kept between calls
+            magic=LEGACY_ARCHIVE_MAGIC if self.write_legacy_magic else ARCHIVE_MAGIC,
         )
 
 

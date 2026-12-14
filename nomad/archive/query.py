@@ -8,7 +8,7 @@ from collections.abc import Callable
 from io import BytesIO
 from typing import Any, TypeAlias
 
-from msglc.reader import LazyList
+from nomad_ext.archive.reader import LazyList
 
 from .storage import ArchiveDict, ArchiveList, ArchiveReader
 from .storage_v2 import ArchiveList as ArchiveListNew
