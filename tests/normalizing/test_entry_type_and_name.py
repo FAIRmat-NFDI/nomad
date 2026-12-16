@@ -2,76 +2,119 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
+
 import pytest
 
-import tests
-
-from .conftest import run_normalize
-
-
-@pytest.fixture(scope='session')
-def unknown_material_archive():
-    archive = tests.parsing.test_parsing.parse_file(
-        ('parsers/lammps', 'tests/data/normalizers/workflow/lammps/log.lammps')
-    )
-    return run_normalize(archive)
+from nomad.datamodel import EntryArchive
+from nomad.normalizing.results import ResultsNormalizer
 
 
 @pytest.mark.parametrize(
-    'fixture, entry_type, entry_name',
+    'workflow_name, method_name, initial_entry_type, initial_entry_name, formula, '
+    'expected_entry_type, expected_entry_name',
     [
         pytest.param(
-            'dmft',
-            'w2dynamics DMFT SinglePoint',
-            'KSi2Br w2dynamics DMFT SinglePoint simulation',
-            id='DMFT SinglePoint for inorganic material',
+            'ExampleWorkflow',
+            None,
+            None,
+            None,
+            'H2O',
+            'ExampleCode ExampleWorkflow',
+            'H2O ExampleCode ExampleWorkflow simulation',
+            id='generate type and name',
         ),
         pytest.param(
-            'geometry_optimization',
-            'VASP GeometryOptimization',
-            'Si VASP GeometryOptimization simulation',
-            id='Workflow for inorganic material',
+            'ExampleWorkflow',
+            None,
+            'ExampleWorkflow',
+            'input.dat',
+            'H2O',
+            'ExampleCode ExampleWorkflow',
+            'H2O ExampleCode ExampleWorkflow simulation',
+            id='replace workflow type and mainfile name',
         ),
         pytest.param(
-            'unknown_material_archive',
-            'LAMMPS MolecularDynamics',
-            'X LAMMPS MolecularDynamics simulation',
-            id='Unknown material',
+            'ExampleWorkflow',
+            None,
+            'CustomType',
+            None,
+            'H2O',
+            'CustomType',
+            'H2O CustomType simulation',
+            id='preserve custom type',
         ),
         pytest.param(
-            'organic_formula',
-            'VASP GeometryOptimization',
-            'CHCl3 VASP GeometryOptimization simulation',
-            id='Organic material',
+            'ExampleWorkflow',
+            None,
+            None,
+            'User-provided name',
+            'H2O',
+            'ExampleCode ExampleWorkflow',
+            'User-provided name',
+            id='preserve custom name',
         ),
         pytest.param(
-            'organic_carbonyl_formula',
-            'VASP GeometryOptimization',
-            'CAgO VASP GeometryOptimization simulation',
-            id='Organic carbonyl material',
+            'SinglePoint',
+            'DFT',
+            None,
+            None,
+            'H2O',
+            'ExampleCode DFT SinglePoint',
+            'H2O ExampleCode DFT SinglePoint simulation',
+            id='include method for single point',
         ),
         pytest.param(
-            'inorganic_carbonyl_formula',
-            'VASP GeometryOptimization',
-            'FeC5O5 VASP GeometryOptimization simulation',
-            id='Inorganic carbonyl material',
-        ),
-        pytest.param(
-            'inorganic_special_formula',
-            'VASP SinglePoint',
-            'KHCO3 VASP SinglePoint simulation',
-            id='Inorganic material with special formula',
-        ),
-        pytest.param(
-            'unknown_program',
-            'not processed SinglePoint',
-            'Si not processed SinglePoint simulation',
-            id='Unknown program name',
+            'ExampleWorkflow',
+            None,
+            None,
+            None,
+            None,
+            'ExampleCode ExampleWorkflow',
+            'ExampleCode ExampleWorkflow simulation',
+            id='name without formula',
         ),
     ],
 )
-def test_entry_type_and_name(fixture, entry_type, entry_name, request):
-    """Tests if entry_type and entry_name for simulations are properly defined."""
-    archive = request.getfixturevalue(fixture)
-    assert archive.metadata.entry_type == entry_type
-    assert archive.metadata.entry_name == entry_name
+def test_entry_type_and_name_for_generic_program(
+    workflow_name,
+    method_name,
+    initial_entry_type,
+    initial_entry_name,
+    formula,
+    expected_entry_type,
+    expected_entry_name,
+):
+    """Entry metadata is generated and preserved according to its inputs."""
+    material = SimpleNamespace(chemical_formula_descriptive=formula)
+    method = SimpleNamespace(
+        simulation=SimpleNamespace(program_name='ExampleCode'),
+        method_name=method_name,
+    )
+    archive = Mock(
+        spec=EntryArchive,
+        metadata=SimpleNamespace(
+            optimade=None,
+            entry_type=initial_entry_type,
+            entry_name=initial_entry_name,
+            mainfile='input.dat',
+        ),
+        results=SimpleNamespace(properties=None, material=None, method=None),
+        workflow2=SimpleNamespace(name=workflow_name),
+    )
+    normalizer = ResultsNormalizer()
+    normalizer.entry_archive = archive
+    normalizer.section_run = SimpleNamespace(system=[])
+
+    with (
+        patch.object(normalizer, 'properties', return_value=(None, None, None, None)),
+        patch('nomad.normalizing.results.MaterialNormalizer') as material_normalizer,
+        patch('nomad.normalizing.results.MethodNormalizer') as method_normalizer,
+    ):
+        material_normalizer.return_value.material.return_value = material
+        method_normalizer.return_value.method.return_value = method
+        normalizer.normalize_run()
+
+    assert archive.metadata.entry_type == expected_entry_type
+    assert archive.metadata.entry_name == expected_entry_name

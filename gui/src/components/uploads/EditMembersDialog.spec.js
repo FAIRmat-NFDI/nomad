@@ -2,14 +2,16 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { waitFor } from '@testing-library/react'
+import { act, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import React from 'react'
 import { closeAPI, render, screen, startAPI, within } from '../conftest.spec'
 import LoginLogout from '../LoginLogout'
+import * as apiUtils from '../utils/apiUtils'
 import UploadPage from './UploadPage'
 
 afterEach(() => {
+  jest.restoreAllMocks()
   closeAPI()
 })
 
@@ -30,14 +32,19 @@ const selectRole = async (row, initialRole, targetRole, user) => {
 const searchAndAddMember = async (autocompleteInput, searchText, memberText, user) => {
   await user.click(autocompleteInput)
   await screen.findByText('No options')
+  const lookup = !memberText && jest.spyOn(apiUtils, 'fetchUsersByNamePrefix')
   await user.type(autocompleteInput, searchText)
   expect(autocompleteInput.value).toEqual(searchText)
-  await screen.findByText('Loading…')
   if (memberText) {
     await screen.findByRoleAndText('option', memberText)
     await user.keyboard('[ArrowDown]')
     await user.keyboard('[Enter]')
   } else {
+    // The empty state is also visible before the debounced lookup starts.
+    await waitFor(() => expect(lookup).toHaveBeenCalledWith(expect.anything(), searchText))
+    const callIndex = lookup.mock.calls.findIndex(([, prefix]) => prefix === searchText)
+    await act(async () => { await lookup.mock.results[callIndex].value })
+    lookup.mockRestore()
     await screen.findByText('No options')
     await user.tab()
   }
@@ -299,9 +306,8 @@ test.each([
   await startAPI(state, snapshot, username, password)
   const user = userEvent.setup()
 
-  const apiUtils = require('../utils/apiUtils')
   const originalFetchUsersById = apiUtils.fetchUsersByIds
-  apiUtils.fetchUsersByIds = jest.fn().mockImplementation(async (...args) => {
+  jest.spyOn(apiUtils, 'fetchUsersByIds').mockImplementation(async (...args) => {
     await new Promise((resolve) => setTimeout(resolve, 500))
     return originalFetchUsersById(...args)
   })

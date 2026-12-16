@@ -35,7 +35,7 @@ class MethodNormalizer:  # TODO: add normalizer for atom_parameters.label
     def __init__(
         self,
         entry_archive: EntryArchive,
-        repr_system: MSection,
+        repr_system: MSection | None,
         material: Material,
         logger,
     ):
@@ -675,7 +675,7 @@ class DFTMethod(ElectronicMethod):
         return hubbard_kanamori_models
 
     def method_id_dft(
-        self, settings_basis_set: RestrictedDict, functional_long_name: str
+        self, settings_basis_set: RestrictedDict | None, functional_long_name: str
     ):
         """Creates a method id for DFT calculations if all required data is present."""
         method_dict = RestrictedDict(
