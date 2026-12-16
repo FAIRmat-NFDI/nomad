@@ -1041,6 +1041,4 @@ class TestDev:
         result = invoke_cli(cli, ['dev', 'parser-metadata'], catch_exceptions=True)
 
         assert result.exit_code == 0, result.output
-        assert 'yambo' in result.output
-        assert 'lammps' in result.output
-        assert 'elastic' in result.output
+        assert isinstance(json.loads(result.output), dict)

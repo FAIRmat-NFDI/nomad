@@ -1144,7 +1144,7 @@ class ResultsNormalizer(Normalizer):
         return msds
 
     def properties(
-        self, repr_system: ArchiveSection, repr_symmetry: ArchiveSection
+        self, repr_system: ArchiveSection | None, repr_symmetry: ArchiveSection | None
     ) -> tuple:
         """Returns a populated Properties subsection."""
         properties = Properties()

@@ -97,7 +97,6 @@ COPY .coveragerc \
      MANIFEST.in \
      pyproject.toml \
      README.md \
-     README.parsers.md \
      setup.py \
      ./
 

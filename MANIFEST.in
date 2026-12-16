@@ -4,7 +4,7 @@ exclude *
 recursive-include nomad *.py *.json *.j2 *.md *.txt nomad_plugin.yaml
 recursive-include nomad REUSE.toml
 include nomad/py.typed
-include pyproject.toml setup.py AUTHORS README.md README.parsers.md requirements.txt requirements-dev.txt nomad/config/defaults.yaml
+include pyproject.toml setup.py AUTHORS README.md requirements.txt requirements-dev.txt nomad/config/defaults.yaml
 include REUSE.toml
 recursive-include LICENSES *
 
