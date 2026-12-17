@@ -172,3 +172,10 @@ path = [
 ]
 SPDX-FileCopyrightText = ["2013-present, Facebook, Inc."]
 SPDX-License-Identifier = ["MIT"]
+
+[[annotations]]
+path = [
+    "tests/data/dcat/dcat-ap-*.ttl",
+]
+SPDX-FileCopyrightText = ["European Union"]
+SPDX-License-Identifier = ["CC-BY-4.0"]

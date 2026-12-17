@@ -316,7 +316,7 @@ class ExampleData:
             assert isinstance(section_results, Results)
             entry_archive.m_add_sub_section(EntryArchive.results, section_results)
 
-        if len(entry_archive.run) == 0 and runschema:
+        if runschema and len(entry_archive.run) == 0:
             entry_archive.run.append(runschema.run.Run())
 
         if archive is not None:
