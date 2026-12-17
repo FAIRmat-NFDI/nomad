@@ -10,7 +10,7 @@ from elasticsearch.dsl import Q
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 
 from nomad import utils
-from nomad.app.v1.models import HTTPExceptionModel, MetadataPagination
+from nomad.app.v1.models import Direction, HTTPExceptionModel, MetadataPagination
 from nomad.app.v1.utils import create_responses
 from nomad.search import search
 from nomad.utils import strip
@@ -48,6 +48,15 @@ _raw_response = (
 )
 
 
+def _get_catalog_modified() -> str | None:
+    """Returns the latest processing time of all published entries."""
+    pagination = MetadataPagination(
+        page_size=1, order_by='last_processing_time', order=Direction.desc
+    )
+    entries = search(owner='public', pagination=pagination).data
+    return entries[0]['last_processing_time'] if entries else None
+
+
 @router.get(
     '/datasets/{entry_id}',
     tags=[APITag.DEFAULT],
@@ -80,7 +89,7 @@ def get_dataset(
 @router.get(
     '/catalog/',
     tags=[APITag.DEFAULT],
-    summary='Returns a DCAT dataset for a given NOMAD entry id.',
+    summary='Returns a DCAT catalog of the published NOMAD entries.',
     responses=create_responses(_raw_response),
 )
 def get_catalog(
@@ -93,7 +102,7 @@ def get_catalog(
     ] = None,
     rdf_response=Depends(rdf_response),
 ):
-    """Returns a DCAT dataset for a given NOMAD entry id."""
+    """Returns a DCAT catalog of the published NOMAD entries."""
 
     search_query = Q()
     if modified_since is not None:
@@ -113,5 +122,6 @@ def get_catalog(
         after=after,
         modified_since=modified_since,
         slim=False,
+        modified=_get_catalog_modified(),
     )
     return rdf_response(mapping.g)
