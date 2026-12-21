@@ -407,7 +407,9 @@ class UpdateUploadWorkflow:
     ):
         """Clear the completed level cursor and move to the next parser level."""
         next_parser_level = (
-            parse_all_input.next_parser_level or parse_all_input.min_level
+            parse_all_input.next_parser_level
+            if parse_all_input.next_parser_level is not None
+            else parse_all_input.min_level
         )
         parse_all_input.min_level = next_parser_level + 1
         parse_all_input.current_batch_dir = None

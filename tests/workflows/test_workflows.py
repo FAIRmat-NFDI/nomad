@@ -1161,6 +1161,17 @@ class TestUpdateUploadWorkflowCursor:
         assert input_data.total_batches == 0
         assert input_data.next_parser_level is None
 
+    def test_advance_to_next_parser_level_after_level_zero(self):
+        """A completed level 0 advances to level 1, so level 0 runs only once."""
+        workflow = UpdateUploadWorkflow()
+        input_data = TestFixtures.upload_processing_input()
+        input_data.min_level = -1
+        input_data.next_parser_level = 0
+
+        workflow._advance_to_next_parser_level(input_data)
+
+        assert input_data.min_level == 1
+
 
 class TestWorkflowErrorHandling:
     """Tests for workflow error handling scenarios."""
