@@ -221,40 +221,33 @@ def _create_exception(status_code, response_dict):
 Dataset = datamodel.Dataset.m_def.a_pydantic.model
 
 
-def _delete_dataset(user: User, dataset_id, dataset):
-    es_query = cast(Query, {'datasets.dataset_id': dataset_id})
-    entries = _do_exhaustive_search(
-        owner=Owner.user,
-        query=es_query,
-        user=user,
-        required=MetadataRequired(include=['entry_id']),
+def _delete_dataset(dataset_id: str, dataset):
+    """
+    Deletes the dataset and removes it from all entries, no matter who owns them. The
+    caller has to check that the user is allowed to delete the dataset.
+    """
+    # The entries are looked up in mongo, because elasticsearch might be out of sync. The
+    # dataset is deleted last, so that the request can be repeated if something fails.
+    processing.Entry._get_collection().update_many(
+        {'datasets': dataset_id}, {'$pull': {'datasets': dataset_id}}
     )
-    entry_ids = [entry['entry_id'] for entry in entries]
-    mongo_query = {'_id': {'$in': entry_ids}}
-
+    update_by_query(
+        """
+            int index = -1;
+            for (int i = 0; i < ctx._source.datasets.length; i++) {
+                if (ctx._source.datasets[i].dataset_id == params.dataset_id) {
+                    index = i
+                }
+            }
+            if (index != -1) {
+                ctx._source.datasets.remove(index);
+            }
+        """,
+        params=dict(dataset_id=dataset_id),
+        query=cast(Query, {'datasets.dataset_id': dataset_id}),
+        refresh=True,
+    )
     dataset.delete()
-
-    if len(entry_ids) > 0:
-        processing.Entry._get_collection().update_many(
-            mongo_query, {'$pull': {'datasets': dataset.dataset_id}}
-        )
-        update_by_query(
-            """
-                int index = -1;
-                for (int i = 0; i < ctx._source.datasets.length; i++) {
-                    if (ctx._source.datasets[i].dataset_id == params.dataset_id) {
-                        index = i
-                    }
-                }
-                if (index != -1) {
-                    ctx._source.datasets.remove(index);
-                }
-            """,
-            params=dict(dataset_id=dataset_id),
-            query=es_query,
-            user_id=user.user_id,
-            refresh=True,
-        )
 
 
 class DatasetPagination(Pagination):
@@ -539,7 +532,7 @@ def delete_dataset(
 
     # delete dataset from entries in mongo and elastic
     # TODO this should be part of a new edit API
-    _delete_dataset(user=user, dataset_id=dataset_id, dataset=dataset)
+    _delete_dataset(dataset_id=dataset_id, dataset=dataset)
 
     return {'dataset_id': dataset.dataset_id, 'data': dataset}
 
