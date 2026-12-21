@@ -548,6 +548,65 @@ class TestStagingUploadFiles(UploadFilesContract):
             )
             assert_example_files(entry_files, with_mainfile=with_mainfile)
 
+    def test_entry_hash_reads_files_once_per_mainfile(
+        self, test_upload: StagingUploadWithFiles, monkeypatch
+    ):
+        _, entries, upload_files = test_upload
+        mainfile = entries[0].mainfile
+        expected = hashlib.sha512()
+        for filepath in upload_files.entry_files(mainfile):
+            with upload_files.raw_file(filepath, 'rb') as f:
+                expected.update(f.read())
+        expected_with_key = expected.copy()
+        expected_with_key.update(b'child')
+
+        opened: list[str] = []
+        original_open = upload_files._fs.open
+
+        def counting_open(path, *args, **kwargs):
+            opened.append(path)
+            return original_open(path, *args, **kwargs)
+
+        monkeypatch.setattr(upload_files._fs, 'open', counting_open)
+
+        files_hash = upload_files.entry_files_hash(mainfile)
+        n_files = len(opened)
+        assert n_files == len(list(upload_files.entry_files(mainfile)))
+        # The child comes first, to check that the shared state is not modified
+        assert upload_files.entry_hash(
+            mainfile, 'child', files_hash
+        ) == utils.make_websave(expected_with_key)
+        assert upload_files.entry_hash(
+            mainfile, None, files_hash
+        ) == utils.make_websave(expected)
+        assert len(opened) == n_files
+
+        # Without the shared state, the files are read again
+        assert upload_files.entry_hash(mainfile, None) == utils.make_websave(expected)
+        assert len(opened) == 2 * n_files
+
+    def test_entry_hash_detects_change_with_same_size_and_mtime(
+        self, test_upload: StagingUploadWithFiles
+    ):
+        _, entries, upload_files = test_upload
+        mainfile = entries[0].mainfile
+        os_path = upload_files.raw_file_object(mainfile).os_path
+        with open(os_path, 'wb') as f:
+            f.write(b'aaaa')
+        before = os.stat(os_path)
+        old_hash = upload_files.entry_hash(mainfile, None)
+
+        with open(os_path, 'wb') as f:
+            f.write(b'bbbb')
+        os.utime(os_path, ns=(before.st_atime_ns, before.st_mtime_ns))
+        after = os.stat(os_path)
+        assert (after.st_size, after.st_mtime_ns) == (
+            before.st_size,
+            before.st_mtime_ns,
+        )
+
+        assert upload_files.entry_hash(mainfile, None) != old_hash
+
     def test_delete(self, test_upload: StagingUploadWithFiles):
         _, _, upload_files = test_upload
         upload_files.delete()

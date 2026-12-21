@@ -1358,26 +1358,46 @@ class StagingUploadFiles(UploadFiles):
         else:
             return aux_files
 
-    def entry_hash(self, mainfile: str, mainfile_key: str) -> str:
+    def entry_hash(
+        self,
+        mainfile: str,
+        mainfile_key: str | None,
+        files_hash: hashlib._Hash | None = None,
+    ) -> str:
         """
         Calculates a hash for the given entry based on file contents and aux file contents.
         Arguments:
             mainfile: The mainfile path relative to the upload that identifies the entry in
                 the folder structure.
             mainfile_key: The mainfile_key of the entry (if any)
+            files_hash: The hash state from `entry_files_hash` for this mainfile. The state
+                is not modified. If not given, the entry files are read.
         Returns:
             The calculated hash
         Raises:
             KeyError: If the mainfile does not exist.
+        """
+        if files_hash is None:
+            files_hash = self.entry_files_hash(mainfile)
+        hash = files_hash.copy()
+        if mainfile_key:
+            hash.update(mainfile_key.encode('utf8'))
+        return utils.make_websave(hash)
+
+    def entry_files_hash(self, mainfile: str) -> hashlib._Hash:
+        """
+        Returns the SHA-512 state over the contents of the entry files of `mainfile`.
+
+        All entries of one mainfile (the parent and its child entries) hash the same
+        files. Pass the returned state to `entry_hash` for each of them, to read these
+        files only once.
         """
         hash = hashlib.sha512()
         for filepath in self.entry_files(mainfile):
             with self._fs.open(self._raw_dir.join_file(filepath).os_path) as f:
                 for data in iter(lambda: f.read(65536), b''):
                     hash.update(data)
-        if mainfile_key:
-            hash.update(mainfile_key.encode('utf8'))
-        return utils.make_websave(hash)
+        return hash
 
     def files_to_bundle(
         self, export_settings: BundleExportSettings

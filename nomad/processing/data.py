@@ -1042,21 +1042,27 @@ class Entry(Proc):
             self._upload.worker_hostname = self.worker_hostname
         return self._upload
 
-    def _initialize_metadata_for_processing(self):
+    def _initialize_metadata_for_processing(
+        self, files_hash: 'hashlib._Hash | None' = None
+    ):
         """
         Initializes self._entry_metadata and self._parser_results in preparation for processing.
         Existing values in mongo are loaded first, then generated system values are
-        applied.
+        applied. See `StagingUploadFiles.entry_hash` for `files_hash`.
         """
         self._entry_metadata = EntryMetadata()
         self._apply_metadata_from_mongo(self.upload, self._entry_metadata)
-        self._apply_metadata_from_process(self._entry_metadata)
+        self._apply_metadata_from_process(self._entry_metadata, files_hash)
 
         self._parser_results = EntryArchive(m_context=self.upload.archive_context)
         self._parser_results.metadata = self._entry_metadata
         self.save()
 
-    def _apply_metadata_from_process(self, entry_metadata: EntryMetadata):
+    def _apply_metadata_from_process(
+        self,
+        entry_metadata: EntryMetadata,
+        files_hash: 'hashlib._Hash | None' = None,
+    ):
         """
         Applies metadata generated when processing or re-processing an entry to `entry_metadata`.
 
@@ -1075,7 +1081,7 @@ class Entry(Proc):
         entry_metadata.nomad_commit = ''
         entry_metadata.nomad_distro_commit_url = distro_commit_url or ''
         entry_metadata.entry_hash = self.upload_files.entry_hash(
-            self.mainfile, self.mainfile_key
+            self.mainfile, self.mainfile_key, files_hash
         )
 
         stored_seed, stored_token, stored_server = None, None, None
@@ -1429,8 +1435,10 @@ class Entry(Proc):
 
         if should_parse:
             self.set_last_status_message('Initializing metadata')
+            # The main and child entries have the same files, read them only once
+            files_hash = self.upload_files.entry_files_hash(self.mainfile)
             for entry in self._main_and_child_entries():
-                entry._initialize_metadata_for_processing()
+                entry._initialize_metadata_for_processing(files_hash)
 
             if len(self._entry_metadata.files) >= config.process.auxfile_cutoff:
                 self.warning(
@@ -3272,7 +3280,10 @@ class Upload(Proc):
         )
         logger = self.get_logger()
         metadata_handler = None
+        main_entries: list[tuple[Entry, Parser]] = []
 
+        # Create all entries before processing any of them: child entries are processed
+        # together with their main entry, which has to find them in the database.
         for mainfile, mainfile_key, parser in self.match_mainfiles(path, None):
             # File matched!
             entry, was_created, metadata_handler = self._get_or_create_entry(
@@ -3288,37 +3299,42 @@ class Upload(Proc):
             if was_created:
                 entry.save()
 
-            if entry:
+            if entry and mainfile_key is None:
+                main_entries.append((entry, parser))
+
+        for entry, parser in main_entries:
+            if (
+                self.current_process_flags is not None
+                and self.current_process_flags.is_local
+            ):
+                # Run also this entry processing locally. If it fails, an
+                # exception will be raised.
+                entry.process_entry_local()
+            else:
+                # NOTE: Temporal child workflows can't be spawned within an activity
+                # so we just process this from the current activity.
+                # NOTE: If this function is called by a parser, we only process the
+                # updated data if it is of smaller or equal level: this way we don't
+                # process entries that should be only processed at a later stage. When
+                # files are updated e.g. by a schema normalizer which is not
+                # associated with a parser, the parser level is not set, and thus we
+                # skip the check.
+                # NOTE: The parser level is persisted and not reset after processing.
+                # When the upload is not being processed (e.g. files are updated by an
+                # action or through the API), the stored level is stale and ignored.
                 if (
-                    self.current_process_flags is not None
-                    and self.current_process_flags.is_local
+                    not self.process_running
+                    or self.parser_level is None
+                    or self.parser_level >= parser.level
                 ):
-                    # Run also this entry processing locally. If it fails, an
-                    # exception will be raised.
-                    entry.process_entry_local()
-                else:
-                    # NOTE: Temporal child workflows can't be spawned within an activity
-                    # so we just process this from the current activity.
-                    # NOTE: If this function is called by a parser, we only process the
-                    # updated data if it is of smaller or equal level: this way we don't
-                    # process entries that should be only processed at a later stage. When
-                    # files are updated e.g. by a schema normalizer which is not
-                    # associated with a parser, the parser level is not set, and thus we
-                    # skip the check.
-                    # NOTE: The parser level is persisted and not reset after processing.
-                    # When the upload is not being processed (e.g. files are updated by an
-                    # action or through the API), the stored level is stale and ignored.
-                    if (
-                        not self.process_running
-                        or self.parser_level is None
-                        or self.parser_level >= parser.level
-                    ):
-                        try:
-                            entry._process_entry_local()
-                            entry.process_status = ProcessStatus.SUCCESS
-                        except Exception:
-                            entry.process_status = ProcessStatus.FAILURE
-                        entry.save()
+                    try:
+                        entry.errors = []
+                        entry._process_entry_local()
+                        entry.on_success()
+                        entry.process_status = ProcessStatus.SUCCESS
+                    except Exception as e:
+                        entry.fail(e)
+                    entry.save()
 
     def child_cls(self):
         return Entry

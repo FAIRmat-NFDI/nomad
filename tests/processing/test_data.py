@@ -267,6 +267,68 @@ def test_process_updated_raw_file_parser_level(
         entry.save.assert_not_called()
 
 
+@pytest.mark.parametrize('is_local', [True, False])
+@pytest.mark.parametrize('error', [None, ValueError('parser error')])
+def test_process_updated_raw_file_multi_entry(is_local, error):
+    """
+    Tests that all entries of a new multi-entry file are saved before the main entry is
+    processed, and that the child entries are not processed on their own.
+    """
+    parser = SimpleNamespace(level=0)
+    entries = {key: MagicMock() for key in (None, 'child1', 'child2')}
+    main_entry = entries[None]
+
+    def process():
+        for entry in entries.values():
+            entry.save.assert_called_once()
+        if error:
+            raise error
+
+    main_entry._process_entry_local.side_effect = process
+    main_entry.process_entry_local.side_effect = process
+    upload = Mock(
+        spec_set=Upload,
+        published=False,
+        parser_level=0,
+        process_running=True,
+        current_process_flags=SimpleNamespace(is_local=is_local),
+        get_logger=MagicMock,
+        upload_files=SimpleNamespace(raw_isfile=lambda _path: True),
+        match_mainfiles=lambda _path, _updated: [
+            ('mainfile.txt', key, parser) for key in entries
+        ],
+        _get_or_create_entry=lambda _mainfile, key, *args, **kwargs: (
+            entries[key],
+            True,
+            None,
+        ),
+    )
+
+    if is_local and error:
+        with pytest.raises(ValueError):
+            Upload.process_updated_raw_file(upload, 'mainfile.txt', True)
+    else:
+        Upload.process_updated_raw_file(upload, 'mainfile.txt', True)
+
+    if is_local:
+        # The local process updates the status of all entries itself
+        main_entry.process_entry_local.assert_called_once()
+        main_entry._process_entry_local.assert_not_called()
+    else:
+        main_entry._process_entry_local.assert_called_once()
+        if error:
+            main_entry.fail.assert_called_once_with(error)
+            main_entry.on_success.assert_not_called()
+        else:
+            main_entry.fail.assert_not_called()
+            main_entry.on_success.assert_called_once()
+            assert main_entry.process_status == ProcessStatus.SUCCESS
+
+    for key in ('child1', 'child2'):
+        entries[key].process_entry_local.assert_not_called()
+        entries[key]._process_entry_local.assert_not_called()
+
+
 @pytest.fixture(scope='function', autouse=True)
 def mongo_forall(mongo_function):
     pass
@@ -1239,6 +1301,81 @@ async def test_parent_child_parser(temporal_worker, user1, tmp):
         await upload.await_workflows()
     assert upload.process_status == ProcessStatus.SUCCESS
     assert upload.total_entries_count == 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('fails', [False, True])
+async def test_creating_multi_entry_file_during_processing(
+    temporal_worker, user1, monkeypatch, fails
+):
+    """
+    Tests a parser that adds a new file during processing, when this file has child
+    entries. The child entries must get the parsed data and the status of their parent.
+    """
+    child_keys = ['child1', 'child2']
+
+    class MultiEntryParser(Parser):
+        name = 'parsers/test_multi_entry'
+        creates_children = True
+
+        def is_mainfile(self, filename, *args, **kwargs):
+            return child_keys if filename.endswith('multi_entry.txt') else False
+
+        def parse(self, mainfile, archive, logger=None, child_archives=None):
+            if fails:
+                raise ValueError('multi-entry parser error')
+            archive.metadata.comment = 'parent'
+            for key, child_archive in (child_archives or {}).items():
+                child_archive.metadata.comment = key
+
+    class WriterParser(Parser):
+        name = 'parsers/test_multi_entry_writer'
+
+        def is_mainfile(self, filename, *args, **kwargs):
+            return filename.endswith('writer.txt')
+
+        def parse(self, mainfile, archive, logger=None, child_archives=None):
+            context = archive.m_context
+            if not context.raw_path_exists('multi_entry.txt'):
+                with context.raw_file('multi_entry.txt', 'w') as f:
+                    f.write('content')
+                context.process_updated_raw_file('multi_entry.txt')
+
+    test_parsers = [MultiEntryParser(), WriterParser()]
+    monkeypatch.setattr(parsers, 'parsers', [*test_parsers, *parsers.parsers])
+    for parser in test_parsers:
+        monkeypatch.setitem(parsers.parser_dict, parser.name, parser)
+
+    upload_id = 'test_create_multi_entry_during_processing'
+    upload = Upload.create(upload_id=upload_id, main_author=user1)
+    upload_files = StagingUploadFiles(upload_id, create=True)
+    with upload_files.raw_file('writer.txt', 'w') as f:
+        f.write('content')
+
+    async with temporal_worker():
+        await asyncio.to_thread(upload.process_upload)
+        await upload.await_workflows()
+
+    assert upload.process_status == ProcessStatus.SUCCESS
+    entries = {
+        (entry.mainfile, entry.mainfile_key): entry
+        for entry in Entry.objects(upload_id=upload_id)  # type: ignore
+    }
+    assert set(entries) == {
+        ('writer.txt', None),
+        *(('multi_entry.txt', key) for key in [None, *child_keys]),
+    }
+    assert entries['writer.txt', None].process_status == ProcessStatus.SUCCESS
+    for key in [None, *child_keys]:
+        entry = entries['multi_entry.txt', key]
+        if fails:
+            assert entry.process_status == ProcessStatus.FAILURE
+            assert 'parser failed with exception' in entry.errors[0]
+        else:
+            assert entry.process_status == ProcessStatus.SUCCESS
+            assert entry.errors == []
+            metadata = entry.full_entry_metadata(upload)
+            assert metadata.comment == (key or 'parent')
 
 
 @pytest.mark.asyncio
