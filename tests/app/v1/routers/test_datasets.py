@@ -399,6 +399,43 @@ def test_delete_dataset(auth_headers, client, data, dataset_id, user, status_cod
     assert_dataset_deleted(dataset_id)
 
 
+@pytest.mark.parametrize('indexed', [True, False])
+def test_delete_dataset_from_entries_of_others(
+    auth_headers, client, mongo_function, elastic_function, user1, user2, indexed
+):
+    """Deleting a dataset must remove it from all entries, also if the entries belong to
+    other users or if elasticsearch does not know that they are in the dataset."""
+    kept, deleted = (
+        create_dataset(
+            dataset_id=dataset_id,
+            user_id=user2.user_id,
+            dataset_name=dataset_id,
+            dataset_type='owned',
+        )
+        for dataset_id in ('kept', 'deleted')
+    )
+    data = ExampleData(main_author=user1)
+    data.create_upload(upload_id='upload', coauthors=[user2.user_id])
+    data.create_entry(
+        upload_id='upload',
+        entry_id='entry',
+        mainfile='mainfile.json',
+        datasets=[deleted, kept] if indexed else [kept],
+    )
+    data.save(with_files=False)
+    processing.Entry.get('entry').update(datasets=['deleted', 'kept'])
+
+    response = client.delete('datasets/deleted', headers=auth_headers['user2'])
+
+    assert_response(response, status_code=200)
+    assert_dataset_deleted('deleted')
+    assert processing.Entry.get('entry').datasets == ['kept']
+    search_results = search(
+        owner='admin', query={'datasets.dataset_id': 'kept'}, user_id=admin_user_id
+    )
+    assert search_results.pagination.total == 1
+
+
 @pytest.fixture
 def unpublished_data(user1, mongo_function, elastic_function):
     data = ExampleData(main_author=user1)
